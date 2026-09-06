@@ -218,6 +218,26 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
     <h2 class="font-display reveal">Трансляции <span>игр</span></h2>
     <p class="lead reveal">Все записи матчей собраны в одном месте — смотрите прямо здесь, без перехода на другие сайты.</p>
     <div class="videos-grid">
+      <div class="video-card glass reveal" data-vk="-226727605_456240472">
+        <div class="vscreen">
+          <div style="position:absolute;inset:0;background:linear-gradient(160deg,#0a1c3a,#050f22);display:flex;align-items:center;justify-content:center">
+            <span class="font-display" style="color:var(--ice);opacity:.35;font-size:22px">ВК ВИДЕО · LIVE</span>
+          </div>
+          <span class="vtag">Прямая трансляция</span>
+          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
+        </div>
+        <div class="vinfo"><p>Трансляция матча (ВК Видео)</p><small>6 сентября 2026 · смотреть на сайте</small></div>
+      </div>
+      <a class="video-card glass reveal" href="https://trackhockey.pro/games/3-bears-vs-orbita-sep-06-2026" target="_blank" rel="noopener" style="display:block;transition:.3s" onmouseover="this.style.borderColor='rgba(77,159,255,.6)'" onmouseout="this.style.borderColor=''">
+        <div class="vscreen" style="cursor:pointer">
+          <div style="position:absolute;inset:0;background:linear-gradient(160deg,#0a1c3a,#050f22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <span class="font-display" style="color:var(--frost);font-size:clamp(24px,3vw,34px)">3 МЕДВЕДЯ — ОРБИТА</span>
+            <span style="color:var(--bright);font-size:14px;letter-spacing:.15em;text-transform:uppercase">TrackHockey · статистика матча ↗</span>
+          </div>
+          <span class="vtag">Протокол матча</span>
+        </div>
+        <div class="vinfo"><p>3 Медведя — Орбита</p><small>6 сентября 2026 · полная статистика на TrackHockey</small></div>
+      </a>
       <div class="video-card glass reveal" data-yt="mE4sLMkSO-c">
         <div class="vscreen">
           <img src="https://i.ytimg.com/vi/mE4sLMkSO-c/hqdefault.jpg" alt="ШРС-U13 — Юность-U13" loading="lazy">
@@ -311,9 +331,17 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 const co=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;co.unobserve(e.target);const t0=performance.now(),n=+e.target.dataset.n;
 const tick=t=>{const p=Math.min((t-t0)/1400,1);e.target.textContent=Math.round(n*(1-Math.pow(1-p,3)));p<1&&requestAnimationFrame(tick)};requestAnimationFrame(tick)})},{threshold:.4});
 document.querySelectorAll('[data-n]').forEach(el=>co.observe(el));
-// inline youtube player
-document.querySelectorAll('.video-card').forEach(c=>{c.querySelector('.vscreen').addEventListener('click',()=>{
-c.querySelector('.vscreen').innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://www.youtube-nocookie.com/embed/'+c.dataset.yt+'?autoplay=1&rel=0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>'})});
+// inline youtube + vk player
+document.querySelectorAll('.video-card').forEach(c=>{
+const scr=c.querySelector('.vscreen');
+if(!scr)return;
+scr.addEventListener('click',()=>{
+if(c.dataset.yt){
+scr.innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://www.youtube-nocookie.com/embed/'+c.dataset.yt+'?autoplay=1&rel=0" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>';
+}else if(c.dataset.vk){
+const p=c.dataset.vk.split('_');
+scr.innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://vkvideo.ru/video_ext.php?oid='+p[0]+'&id='+p[1]+'&autoplay=1" allow="autoplay;encrypted-media;fullscreen;picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+}})});
 </script>
 </body>
 </html>
