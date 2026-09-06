@@ -62,8 +62,8 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:22px 40px}
 dt{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:rgba(140,180,231,.7);margin-bottom:4px}
 dd{font-size:18px;font-weight:500}
 /* stats */
-.stats-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
-@media(max-width:960px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:960px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
 .stat{border-radius:18px;padding:26px 14px;text-align:center}
 .stat b{display:block;font-family:'Russo One',sans-serif;font-size:clamp(32px,4.5vw,46px);font-weight:400}
@@ -93,6 +93,11 @@ dd{font-size:18px;font-weight:500}
 .vinfo{padding:16px 4px 0}
 .vinfo p{font-weight:600}
 .vinfo small{color:rgba(140,180,231,.8);font-size:13px}
+/* photo slots */
+.photos-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:820px){.photos-grid{grid-template-columns:repeat(2,1fr)}}
+.ph-slot{aspect-ratio:3/4;border-radius:18px;border-style:dashed;border-width:2px;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(140,180,231,.6);font-size:15px;line-height:1.5}
+.ph-slot small{font-size:12px;opacity:.7}
 /* steps */
 .steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
 @media(max-width:820px){.steps-grid{grid-template-columns:1fr}}
@@ -147,8 +152,8 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
     <a class="logo" href="#top"><span>#</span>17 ОРЛОВ</a>
     <nav>
       <a href="#player">Игрок</a>
+      <a href="#photos">Фото</a>
       <a href="#stats">Статистика</a>
-      <a href="#achievements">Достижения</a>
       <a href="#broadcasts">Трансляции</a>
       <a href="#highlights">Лучшие моменты</a>
       <a href="#pricing">Тарифы</a>
@@ -176,8 +181,9 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
   <div class="wrap">
     <h2 class="font-display reveal">Анкета <span>игрока</span></h2>
     <div class="player-grid" style="margin-top:40px">
-      <div class="player-photo glass reveal">
-        <img src="player-back.png" alt="Игрок на льду" onerror="this.parentElement.style.background='linear-gradient(160deg,#0a1c3a,#050f22)'">
+      <div class="player-photo glass reveal" style="position:relative">
+        <img src="player-back.png" alt="Фото игрока" onerror="this.parentElement.style.background='linear-gradient(160deg,#0a1c3a,#050f22)'">
+        <span style="position:absolute;bottom:12px;left:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:999px;background:rgba(5,15,34,.75);border:1px solid rgba(140,180,231,.3);color:var(--ice)">Фото игрока · заменяется</span>
       </div>
       <div class="card glass reveal" style="display:flex;flex-direction:column;justify-content:center">
         <dl>
@@ -197,6 +203,23 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
   </div>
 </section>
 
+
+<div class="ice-line"></div>
+
+<!-- PHOTOS -->
+<section id="photos">
+  <div class="wrap">
+    <h2 class="font-display reveal">Фотографии</h2>
+    <p class="lead reveal">Снимки с матчей и тренировок — загружаем ваши фото при создании сайта.</p>
+    <div class="photos-grid" style="margin-top:40px">
+      <div class="ph-slot glass reveal"><span>Фото 1<br><small>с матча</small></span></div>
+      <div class="ph-slot glass reveal"><span>Фото 2<br><small>с тренировки</small></span></div>
+      <div class="ph-slot glass reveal"><span>Фото 3<br><small>с наградой</small></span></div>
+      <div class="ph-slot glass reveal"><span>Фото 4<br><small>с командой</small></span></div>
+    </div>
+  </div>
+</section>
+
 <div class="ice-line"></div>
 
 <!-- STATS -->
@@ -204,52 +227,16 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
   <div class="wrap">
     <p class="tag reveal">Сезон 2025/26</p>
     <h2 class="font-display reveal">Статистика <span>сезона</span></h2>
+    <p class="lead reveal" style="margin-bottom:0">Данные подтягиваются автоматически со страницы игрока на TrackHockey. Для вратарей вместо голов — коэффициент надёжности и процент отбитых бросков.</p>
     <div class="stats-grid" style="margin-top:40px">
       <div class="stat glass reveal"><b class="text-ice" data-n="24">0</b><small>Игры</small></div>
       <div class="stat glass reveal"><b class="text-ice" data-n="18">0</b><small>Голы</small></div>
-      <div class="stat glass reveal"><b class="text-ice" data-n="15">0</b><small>Передачи</small></div>
       <div class="stat glass reveal"><b class="text-ice" data-n="33">0</b><small>Очки</small></div>
-      <div class="stat glass reveal"><b class="text-ice" data-n="19">0</b><small>Победы</small></div>
-      <div class="stat glass reveal"><b class="text-ice" data-n="3">0</b><small>Хет-трики</small></div>
+      <div class="stat glass reveal"><b class="text-ice" data-n="7">0</b><small>Место в общем зачёте</small></div>
     </div>
   </div>
 </section>
 
-<div class="ice-line"></div>
-
-<!-- ACHIEVEMENTS -->
-<section id="achievements">
-  <div class="wrap">
-    <h2 class="font-display reveal">Достижения</h2>
-    <div class="timeline" style="margin-top:40px">
-      <div class="t-item reveal">
-        <p class="t-year">2026</p>
-        <p class="t-title">Лучший бомбардир Детской лиги</p>
-        <p class="t-text">33 очка в 24 матчах регулярного сезона</p>
-      </div>
-      <div class="t-item reveal">
-        <p class="t-year">2026</p>
-        <p class="t-title">Серебряный призёр турнира «Eurasia Cup»</p>
-        <p class="t-text">Финал турнира, 5 голов в плей-офф</p>
-      </div>
-      <div class="t-item reveal">
-        <p class="t-year">2025</p>
-        <p class="t-title">Чемпион городского первенства U11</p>
-        <p class="t-text">Победа в финале 4:2, голевая передача в решающем матче</p>
-      </div>
-      <div class="t-item reveal">
-        <p class="t-year">2025</p>
-        <p class="t-title">Приз «За волю к победе»</p>
-        <p class="t-text">Награда тренерского штаба по итогам сезона 2024/25</p>
-      </div>
-      <div class="t-item reveal">
-        <p class="t-year">2024</p>
-        <p class="t-title">Первый хет-трик</p>
-        <p class="t-text">Три гола в одном матче против ХК «Сокол»</p>
-      </div>
-    </div>
-  </div>
-</section>
 
 <div class="ice-line"></div>
 
@@ -257,12 +244,12 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
 <section id="broadcasts">
   <div class="wrap">
     <h2 class="font-display reveal">Трансляции <span>игр</span></h2>
-    <p class="lead reveal">Все записи матчей собраны в одном месте — смотрите прямо здесь, без перехода на другие сайты.</p>
+    <p class="lead reveal">Все записи матчей собраны в одном месте — смотрите прямо здесь, без перехода на другие сайты. Таймкоды под видео открывают нужный момент.</p>
     <div class="videos-grid">
       <div class="video-card glass reveal" data-vk="-226727605_456240472">
         <div class="vscreen">
           <div style="position:absolute;inset:0;background:linear-gradient(160deg,#0a1c3a,#050f22);display:flex;align-items:center;justify-content:center">
-            <span class="font-display" style="color:var(--ice);opacity:.35;font-size:22px">ВК ВИДЕО · LIVE</span>
+            <span class="font-display" style="color:var(--ice);opacity:.35;font-size:22px">ВК ВИДЕО</span>
           </div>
           <span class="vtag">Прямая трансляция</span>
           <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
@@ -272,67 +259,19 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
       <div class="video-card glass reveal" data-vk="-226884990_456252388">
         <div class="vscreen">
           <div style="position:absolute;inset:0;background:linear-gradient(160deg,#0a1c3a,#050f22);display:flex;align-items:center;justify-content:center">
-            <span class="font-display" style="color:var(--ice);opacity:.35;font-size:22px">ВК ВИДЕО · ЗАПИСЬ</span>
+            <span class="font-display" style="color:var(--ice);opacity:.35;font-size:22px">ВК ВИДЕО</span>
           </div>
           <span class="vtag">Запись матча</span>
           <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
         </div>
         <div class="vinfo"><p>3 Медведя — Орбита: видео матча</p><small>6 сентября 2026 · смотреть на сайте</small>
           <div class="times">
-            <button class="time-chip" data-t="1420"><b>23:40</b>Гол Максима</button>
-            <button class="time-chip" data-t="2500"><b>41:40</b>Голевая передача</button>
-            <button class="time-chip" data-t="3840"><b>64:00</b>Лучший сейв соперника после броска №17</button>
-          </div>
-        </div>
-      </div>
-      <a class="video-card glass reveal" href="https://trackhockey.pro/games/3-bears-vs-orbita-sep-06-2026" target="_blank" rel="noopener" style="display:block;transition:.3s" onmouseover="this.style.borderColor='rgba(77,159,255,.6)'" onmouseout="this.style.borderColor=''">
-        <div class="vscreen" style="cursor:pointer">
-          <div style="position:absolute;inset:0;background:linear-gradient(160deg,#0a1c3a,#050f22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
-            <span class="font-display" style="color:var(--frost);font-size:clamp(24px,3vw,34px)">3 МЕДВЕДЯ — ОРБИТА</span>
-            <span style="color:var(--bright);font-size:14px;letter-spacing:.15em;text-transform:uppercase">TrackHockey · статистика матча ↗</span>
-          </div>
-          <span class="vtag">Протокол матча</span>
-        </div>
-        <div class="vinfo"><p>3 Медведя — Орбита</p><small>6 сентября 2026 · полная статистика на TrackHockey</small></div>
-      </a>
-      <div class="video-card glass reveal" data-yt="mE4sLMkSO-c">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/mE4sLMkSO-c/hqdefault.jpg" alt="ШРС-U13 — Юность-U13" loading="lazy">
-          <span class="vtag">Детская лига</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>ШРС-U13 — Юность-U13</p><small>25 марта 2026 · Гол во втором периоде</small>
-          <div class="times">
-            <button class="time-chip" data-t="1095"><b>18:15</b>Опасный момент</button>
-            <button class="time-chip" data-t="1980"><b>33:00</b>Гол</button>
-          </div>
-        </div>
-      </div>
-      <div class="video-card glass reveal" data-yt="yxtzKfzBw78">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/yxtzKfzBw78/hqdefault.jpg" alt="Химик U12-2 — Бобруйск U11" loading="lazy">
-          <span class="vtag">Детская лига</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Химик U12-2 — Бобруйск U11</p><small>15 марта 2026 · Две результативные передачи</small></div>
-      </div>
-      <div class="video-card glass reveal" data-yt="6e-d8h9A5n8">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/6e-d8h9A5n8/hqdefault.jpg" alt="Витебск U13 — Гомель U12" loading="lazy">
-          <span class="vtag">Детская лига</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Витебск U13 — Гомель U12</p><small>15 февраля 2026 · Победный гол в большинстве</small></div>
-      </div>
-      <div class="video-card glass reveal" data-yt="h6_4-00B8cw">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/h6_4-00B8cw/hqdefault.jpg" alt="Брест 2009 — Юность 2009" loading="lazy">
-          <span class="vtag">Юношеская лига</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Брест 2009 — Юность 2009</p><small>7 ноября 2024</small></div>
+            <button class="time-chip" data-t="1420"><b>23:40</b>Гол (пример таймкода)</button>
+            <button class="time-chip" data-t="2500"><b>41:40</b>Голевая передача (пример)</button>
+          </div></div>
       </div>
     </div>
+    <p class="reveal" style="margin-top:26px;color:rgba(140,180,231,.7);font-size:14px">Протокол и статистика матча: <a href="https://trackhockey.pro/games/3-bears-vs-orbita-sep-06-2026" target="_blank" rel="noopener" style="color:var(--bright);text-decoration:underline">3 Медведя — Орбита на TrackHockey ↗</a></p>
   </div>
 </section>
 
@@ -343,31 +282,9 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
   <div class="wrap">
     <h2 class="font-display reveal">Лучшие <span>моменты</span></h2>
     <p class="lead reveal">Нарезки голов, передач и ключевых эпизодов — удобно показать тренеру или пересмотреть в кругу семьи.</p>
-    <div class="videos-grid-3">
-      <div class="video-card glass reveal" data-yt="8q3_pK8S1N0">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/8q3_pK8S1N0/hqdefault.jpg" alt="Eurasia Cup: лучшие моменты" loading="lazy">
-          <span class="vtag">Голы</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Eurasia Cup: лучшие моменты</p><small>Турнир 2026</small></div>
-      </div>
-      <div class="video-card glass reveal" data-yt="cvoknZMzV0M">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/cvoknZMzV0M/hqdefault.jpg" alt="Обзор матча: 2:3, гол и передача" loading="lazy">
-          <span class="vtag">Хайлайты</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Обзор матча: 2:3, гол и передача</p><small>10 февраля 2026</small></div>
-      </div>
-      <div class="video-card glass reveal" data-yt="o1rlVpehx60">
-        <div class="vscreen">
-          <img src="https://i.ytimg.com/vi/o1rlVpehx60/hqdefault.jpg" alt="Нарезка: лучшие эпизоды февраля" loading="lazy">
-          <span class="vtag">Нарезка</span>
-          <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
-        </div>
-        <div class="vinfo"><p>Нарезка: лучшие эпизоды февраля</p><small>2 февраля 2026</small></div>
-      </div>
+    <div class="glass reveal" style="border-radius:20px;padding:44px 32px;text-align:center">
+      <p class="font-display" style="font-size:20px;margin-bottom:10px">Здесь появятся нарезки лучших моментов</p>
+      <p style="color:var(--ice);max-width:520px;margin:0 auto">Мы сами монтируем ролики из трансляций: голы, передачи, броски, сейвы. В рамках сопровождения — новая нарезка каждый месяц.</p>
     </div>
   </div>
 </section>
@@ -473,7 +390,7 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
   <div class="wrap">
     <div>
       <p class="font-display"><span style="color:var(--bright)">#</span>17 Максим Орлов</p>
-      <p style="color:var(--ice);margin-top:8px">Связаться с семьёй: <a href="mailto:team@orlov-hockey.ru">team@orlov-hockey.ru</a></p>
+      <p style="color:var(--ice);margin-top:8px">Связаться с семьёй: <a href="mailto:mtracorp@gmail.com">mtracorp@gmail.com</a></p>
     </div>
     <p class="note">Персональный сайт юного хоккеиста: портфолио, статистика и все видео сезона в одном месте.</p>
   </div>
