@@ -73,3 +73,81 @@
     @apply bg-background text-foreground;
   }
 }
+/* ===== Hockey portfolio custom theme ===== */
+:root {
+  --ice-navy: #050f22;
+  --ice-navy-2: #0a1c3a;
+  --ice-blue: #8cb4e7;
+  --ice-bright: #4d9fff;
+  --ice-frost: #eaf2fd;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--ice-navy);
+  color: var(--ice-frost);
+  font-family: 'Rubik', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Russo One', 'Rubik', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(140, 180, 231, 0.18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.text-ice-gradient {
+  background: linear-gradient(92deg, #eaf2fd 20%, #8cb4e7 55%, #4d9fff 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* reveal on scroll */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* slow ice shimmer in hero */
+@keyframes drift {
+  0% { transform: scale(1.05) translateY(0); }
+  100% { transform: scale(1.12) translateY(-2%); }
+}
+.hero-img {
+  animation: drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(77, 159, 255, 0.45); }
+  50% { box-shadow: 0 0 32px 6px rgba(77, 159, 255, 0.25); }
+}
+.play-pulse {
+  animation: pulseGlow 2.6s ease-in-out infinite;
+}
+
+/* thin ice divider line */
+.ice-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(140, 180, 231, 0.5), transparent);
+}
+
+/* video thumb hover */
+.video-thumb { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.video-card:hover .video-thumb { transform: scale(1.04); }
+
+::selection { background: rgba(77, 159, 255, 0.4); }
