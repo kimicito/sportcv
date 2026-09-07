@@ -3,55 +3,22 @@ import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
 import playerImg from '../assets/player.jpg';
 import qrImg from '../assets/qr.png';
+import { trpc } from '@/providers/trpc';
 
 /* ===== types ===== */
 interface Timestamp { seconds: number; label: string; }
 interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; times?: Timestamp[]; }
-interface Stat { value: number; label: string; suffix?: string; }
+interface Stat { value: number; label: string; }
 interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; }
+interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; }
 
-/* ===== demo data ===== */
-const player = {
-  name: 'ДАНИЭЛ А.', logoName: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
+const fallbackPlayer: Player = {
+  name: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
   club: 'ХК «Центр»', team: 'Команда 2013 г.р.',
   motto: 'Хоккей — это скорость, смелость и команда',
   born: '30.04.2013', grip: 'Левый', year: '2013',
   email: 'mtracorp@gmail.com',
 };
-
-const seasons: Season[] = [
-  {
-    id: '2026', label: '2025/26', updated: 'Обновлено 7 сентября 2026 · после матча с ХК «Орбита»',
-    stats: [
-      { value: 24, label: 'Игры' },
-      { value: 312, label: 'Броски в створ' },
-      { value: 28, label: 'Пропущено шайб' },
-      { value: 91, label: '% надёжности' },
-      { value: 87, label: '% времени на площадке' },
-      { value: 1045, label: 'Минут на площадке' },
-    ],
-    videos: [
-      { id: 'v1', vk: '-226727605_456240472', tag: 'Прямая трансляция', title: 'Трансляция матча (ВК Видео)', sub: '6 сентября 2026 · смотреть на сайте' },
-      { id: 'v2', vk: '-226884990_456252388', tag: 'Запись матча', title: '3 Медведя — Орбита: видео матча', sub: '6 сентября 2026 · смотреть на сайте',
-        times: [
-          { seconds: 1420, label: '23:40 Сейв ловушкой (пример таймкода)' },
-          { seconds: 2500, label: '41:40 Отражённый буллит (пример)' },
-        ] },
-    ],
-  },
-  {
-    id: '2025', label: '2024/25', updated: 'Сезон завершён · апрель 2026',
-    stats: [
-      { value: 19, label: 'Игры' },
-      { value: 241, label: 'Броски в створ' },
-      { value: 31, label: 'Пропущено шайб' },
-      { value: 87, label: '% надёжности' },
-      { value: 72, label: '% времени на площадке' },
-      { value: 798, label: 'Минут на площадке' },
-    ],
-    videos: [],
-  },
-];
 
 /* ===== small helpers ===== */
 function useReveal(dep: unknown) {
@@ -150,8 +117,29 @@ function VideoCard({ v }: { v: Video }) {
 
 /* ===== page ===== */
 export default function Portfolio() {
-  const [seasonId, setSeasonId] = useState(seasons[0].id);
-  const season = seasons.find((s) => s.id === seasonId)!;
+  const query = trpc.portfolio.get.useQuery();
+
+  const player: Player = query.data?.player
+    ? { ...query.data.player }
+    : fallbackPlayer;
+
+  const seasons: Season[] = (query.data?.seasons ?? []).map((s) => ({
+    id: String(s.id),
+    label: s.label,
+    updated: s.updated,
+    stats: s.stats.map((st) => ({ value: st.value, label: st.label })),
+    videos: s.videos.map((v) => ({
+      id: String(v.id),
+      vk: v.provider === 'vk' ? v.externalId : undefined,
+      yt: v.provider === 'yt' ? v.externalId : undefined,
+      tag: v.tag, title: v.title, sub: v.sub,
+      times: v.times.map((t) => ({ seconds: t.seconds, label: t.label })),
+    })),
+  }));
+
+  const [seasonId, setSeasonId] = useState<string | null>(null);
+  const activeId = seasonId ?? seasons[0]?.id ?? '';
+  const season = seasons.find((s) => s.id === activeId) ?? seasons[0];
   const [scrolled, setScrolled] = useState(false);
   const [modal, setModal] = useState(false);
   const [sent, setSent] = useState(false);
@@ -174,7 +162,7 @@ export default function Portfolio() {
       {/* nav */}
       <header className={scrolled ? 'scrolled' : ''}>
         <div className="wrap">
-          <a className="logo" href="#top"><span>#</span>{player.number} {player.logoName}</a>
+          <a className="logo" href="#top"><span>#</span>{player.number} {player.name}</a>
           <nav>
             <a href="#player">Игрок</a>
             <a href="#stats">Статистика</a>
@@ -233,24 +221,24 @@ export default function Portfolio() {
             <p className="tag" style={{ margin: 0 }}>Сезон</p>
             <div className="season-tabs">
               {seasons.map((s) => (
-                <button key={s.id} className={`season-tab${s.id === seasonId ? ' active' : ''}`}
+                <button key={s.id} className={`season-tab${s.id === activeId ? ' active' : ''}`}
                   onClick={() => setSeasonId(s.id)}>{s.label}</button>
               ))}
             </div>
           </div>
-          <h2 className="font-display reveal">Статистика <span>сезона {season.label}</span></h2>
+          <h2 className="font-display reveal">Статистика <span>сезона {season?.label ?? ""}</span></h2>
           <p className="lead reveal" style={{ marginBottom: 0 }}>
             Данные — из официальных протоколов матчей на hockeymos.ru. Броски в створ в протоколах не фиксируются — их мы вносим вручную после каждой игры.
           </p>
           <div className="stats-grid" style={{ marginTop: 40 }}>
-            {season.stats.map((s) => (
+            {(season?.stats ?? []).map((s) => (
               <div key={s.label} className="stat glass reveal">
-                <b className="text-ice"><Counter key={season.id + s.label} value={s.value} /></b>
+                <b className="text-ice"><Counter key={activeId + s.label} value={s.value} /></b>
                 <small>{s.label}</small>
               </div>
             ))}
           </div>
-          <p className="reveal" style={{ marginTop: 22, color: 'rgba(140,180,231,.7)', fontSize: 13 }}>{season.updated}</p>
+          <p className="reveal" style={{ marginTop: 22, color: 'rgba(140,180,231,.7)', fontSize: 13 }}>{season?.updated ?? ""}</p>
         </div>
       </section>
 
@@ -264,14 +252,14 @@ export default function Portfolio() {
             Все записи матчей собраны в одном месте — смотрите прямо здесь. Таймкоды под видео открывают нужный момент.
             Если звука нет — включите его кнопкой динамика в правом нижнем углу плеера.
           </p>
-          {season.videos.length > 0 ? (
+          {season && season.videos.length > 0 ? (
             <div className="videos-grid">
               {season.videos.map((v) => <div id={`vc-${v.id}`} key={v.id}><VideoCard v={v} /></div>)}
             </div>
           ) : (
             <div className="glass reveal" style={{ borderRadius: 20, padding: '44px 32px', textAlign: 'center' }}>
               <p className="font-display" style={{ fontSize: 20, marginBottom: 10 }}>Видео этого сезона в архиве</p>
-              <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto' }}>Ссылки на матчи сезона {season.label} переносятся по запросу — напишите нам, добавим.</p>
+              <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto' }}>Ссылки на матчи сезона {season?.label ?? ""} переносятся по запросу — напишите нам, добавим.</p>
             </div>
           )}
         </div>
@@ -366,7 +354,7 @@ export default function Portfolio() {
       <footer>
         <div className="wrap">
           <div>
-            <p className="font-display"><span style={{ color: 'var(--bright)' }}>#</span>{player.number} {player.logoName}</p>
+            <p className="font-display"><span style={{ color: 'var(--bright)' }}>#</span>{player.number} {player.name}</p>
             <p style={{ color: 'var(--ice)', marginTop: 8 }}>Связаться с семьёй: <a href={`mailto:${player.email}`}>{player.email}</a></p>
           </div>
           <div style={{ textAlign: 'center' }}>

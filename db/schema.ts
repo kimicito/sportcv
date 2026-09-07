@@ -1,22 +1,58 @@
-import {
-  mysqlTable,
-  mysqlEnum,
-  serial,
-  varchar,
-  text,
-  timestamp,
-  // bigint,
-} from "drizzle-orm/mysql-core";
+import { mysqlTable, serial, varchar, int, bigint, timestamp, boolean } from "drizzle-orm/mysql-core";
 
-// TODO: Add your tables here. See docs/Database.md for schema examples and patterns.
-//
-// Example:
-// export const posts = mysqlTable("posts", {
-//   id: serial("id").primaryKey(),
-//   title: varchar("title", { length: 255 }).notNull(),
-//   content: text("content"),
-//   createdAt: timestamp("created_at").notNull().defaultNow(),
-// });
-//
-// Note: FK columns referencing a serial() PK must use:
-//   bigint("columnName", { mode: "number", unsigned: true }).notNull()
+export const players = mysqlTable("players", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  number: int("number").notNull().default(1),
+  position: varchar("position", { length: 100 }).notNull().default("Вратарь"),
+  club: varchar("club", { length: 255 }).notNull().default(""),
+  team: varchar("team", { length: 255 }).notNull().default(""),
+  born: varchar("born", { length: 50 }).notNull().default(""),
+  grip: varchar("grip", { length: 50 }).notNull().default(""),
+  year: varchar("year", { length: 20 }).notNull().default(""),
+  motto: varchar("motto", { length: 255 }).notNull().default(""),
+  email: varchar("email", { length: 320 }).notNull().default(""),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+export const seasons = mysqlTable("seasons", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  label: varchar("label", { length: 20 }).notNull(), // "2025/26"
+  updated: varchar("updated", { length: 255 }).notNull().default(""),
+  sortOrder: int("sortOrder").notNull().default(0),
+});
+
+export const stats = mysqlTable("stats", {
+  id: serial("id").primaryKey(),
+  seasonId: bigint("seasonId", { mode: "number", unsigned: true }).notNull(),
+  label: varchar("label", { length: 100 }).notNull(),
+  value: int("value").notNull().default(0),
+  sortOrder: int("sortOrder").notNull().default(0),
+});
+
+export const videos = mysqlTable("videos", {
+  id: serial("id").primaryKey(),
+  seasonId: bigint("seasonId", { mode: "number", unsigned: true }).notNull(),
+  provider: varchar("provider", { length: 10 }).notNull().default("vk"), // vk | yt
+  externalId: varchar("externalId", { length: 100 }).notNull(), // "-226884990_456252388" or yt id
+  tag: varchar("tag", { length: 100 }).notNull().default(""),
+  title: varchar("title", { length: 255 }).notNull(),
+  sub: varchar("sub", { length: 255 }).notNull().default(""),
+  isHighlight: boolean("isHighlight").notNull().default(false),
+  sortOrder: int("sortOrder").notNull().default(0),
+});
+
+export const videoTimestamps = mysqlTable("video_timestamps", {
+  id: serial("id").primaryKey(),
+  videoId: bigint("videoId", { mode: "number", unsigned: true }).notNull(),
+  seconds: int("seconds").notNull(),
+  label: varchar("label", { length: 255 }).notNull(),
+  sortOrder: int("sortOrder").notNull().default(0),
+});
+
+export type Player = typeof players.$inferSelect;
+export type Season = typeof seasons.$inferSelect;
+export type Stat = typeof stats.$inferSelect;
+export type Video = typeof videos.$inferSelect;
+export type VideoTimestamp = typeof videoTimestamps.$inferSelect;
