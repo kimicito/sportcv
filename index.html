@@ -181,6 +181,7 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
     <div class="btn-row reveal">
       <a class="btn btn-solid" href="#highlights">Лучшие моменты</a>
       <a class="btn btn-ghost" href="#broadcasts">Все трансляции</a>
+      <button class="btn btn-ghost share-btn">Поделиться</button>
     </div>
   </div>
 </section>
@@ -393,7 +394,12 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
       <p class="font-display"><span style="color:var(--bright)">#</span>17 Даниэл А.</p>
       <p style="color:var(--ice);margin-top:8px">Связаться с семьёй: <a href="mailto:mtracorp@gmail.com">mtracorp@gmail.com</a></p>
     </div>
-    <p class="note">Персональный сайт юного хоккеиста: портфолио, статистика и все видео сезона в одном месте.</p>
+    <div style="text-align:center">
+      <img id="qrImg" alt="QR-код на этот сайт" width="132" height="132"
+        style="border-radius:14px;border:1px solid rgba(140,180,231,.25);background:#fff;padding:8px;margin:0 auto 10px">
+      <p style="color:var(--ice);font-size:13px;margin-bottom:12px">Наведите камеру — сайт откроется на телефоне.<br>Можно распечатать и наклеить на шайбу или бутылку.</p>
+      <button class="btn btn-ghost share-btn" style="font-size:14px;padding:10px 22px">Поделиться ссылкой</button>
+    </div>
   </div>
 </footer>
 
@@ -431,6 +437,14 @@ card.scrollIntoView({behavior:'smooth',block:'center'});
 playAt(card,ch.dataset.t);
 });
 });
+// QR code for current page URL
+document.getElementById('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=264x264&margin=6&color=050f22&data='+encodeURIComponent(location.href.split('#')[0]);
+// share button
+document.querySelectorAll('.share-btn').forEach(b=>b.addEventListener('click',async()=>{
+const data={title:document.title,text:'Портфолио юного хоккеиста — все матчи, статистика и лучшие моменты в одном месте',url:location.href.split('#')[0]};
+if(navigator.share){try{await navigator.share(data)}catch(e){}}
+else{try{await navigator.clipboard.writeText(data.url);b.textContent='Ссылка скопирована!';setTimeout(()=>b.textContent=b.dataset.label||'Поделиться',2000)}catch(e){prompt('Скопируйте ссылку:',data.url)}}
+}));
 // order modal
 const modal=document.getElementById('orderModal');
 document.querySelectorAll('.open-modal').forEach(b=>b.addEventListener('click',()=>{modal.classList.add('open');document.body.style.overflow='hidden'}));
