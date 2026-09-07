@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useParams } from 'react-router';
 import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
 import playerImg from '../assets/player.jpg';
@@ -19,6 +20,37 @@ const fallbackPlayer: Player = {
   born: '30.04.2013', grip: 'Левый', year: '2013',
   email: 'mtracorp@gmail.com',
 };
+
+const fallbackSeasons: Season[] = [
+  {
+    id: 's1', label: '2025/26',
+    updated: 'Обновлено 7 сентября 2026 · после матча с ХК «Орбита»',
+    stats: [
+      { value: 24, label: 'Игры' }, { value: 312, label: 'Броски в створ' },
+      { value: 28, label: 'Пропущено шайб' }, { value: 91, label: '% надёжности' },
+      { value: 87, label: '% времени на площадке' }, { value: 1045, label: 'Минут на площадке' },
+    ],
+    videos: [
+      { id: 'v1', vk: '-226727605_456240472', tag: 'Прямая трансляция', title: 'Трансляция матча (ВК Видео)', sub: '6 сентября 2026 · смотреть на сайте' },
+      {
+        id: 'v2', vk: '-226884990_456252388', tag: 'Запись матча', title: '3 Медведя — Орбита: видео матча', sub: '6 сентября 2026 · смотреть на сайте',
+        times: [
+          { seconds: 1420, label: '23:40 Сейв ловушкой (пример таймкода)' },
+          { seconds: 2500, label: '41:40 Отражённый буллит (пример)' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 's2', label: '2024/25', updated: 'Сезон завершён · апрель 2026',
+    stats: [
+      { value: 19, label: 'Игры' }, { value: 241, label: 'Броски в створ' },
+      { value: 31, label: 'Пропущено шайб' }, { value: 87, label: '% надёжности' },
+      { value: 72, label: '% времени на площадке' }, { value: 798, label: 'Минут на площадке' },
+    ],
+    videos: [],
+  },
+];
 
 /* ===== small helpers ===== */
 function useReveal(dep: unknown) {
@@ -117,13 +149,14 @@ function VideoCard({ v }: { v: Video }) {
 
 /* ===== page ===== */
 export default function Portfolio() {
-  const query = trpc.portfolio.get.useQuery();
+  const { slug } = useParams<{ slug: string }>();
+  const query = trpc.portfolio.get.useQuery({ slug });
 
   const player: Player = query.data?.player
     ? { ...query.data.player }
     : fallbackPlayer;
 
-  const seasons: Season[] = (query.data?.seasons ?? []).map((s) => ({
+  const seasons: Season[] = (query.data?.seasons?.length ? query.data.seasons.map((s) => ({
     id: String(s.id),
     label: s.label,
     updated: s.updated,
@@ -135,7 +168,7 @@ export default function Portfolio() {
       tag: v.tag, title: v.title, sub: v.sub,
       times: v.times.map((t) => ({ seconds: t.seconds, label: t.label })),
     })),
-  }));
+  })) : fallbackSeasons);
 
   const [seasonId, setSeasonId] = useState<string | null>(null);
   const activeId = seasonId ?? seasons[0]?.id ?? '';

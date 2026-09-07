@@ -2,6 +2,7 @@ import { useState } from 'react';
 import '../portfolio.css';
 import './admin.css';
 import { trpc } from '@/providers/trpc';
+import { SPORTS, POSITION_TYPES, statTemplate } from '@contracts/statTemplates';
 
 type StatRow = { label: string; value: number; sortOrder: number };
 type TimeRow = { seconds: number; label: string; sortOrder: number };
@@ -13,12 +14,18 @@ function secToLabel(sec: number) {
 
 export default function Admin() {
   const utils = trpc.useUtils();
-  const query = trpc.portfolio.get.useQuery();
   const [token, setToken] = useState(localStorage.getItem('adminToken') ?? '');
   const [authed, setAuthed] = useState(false);
+  const [slug, setSlug] = useState<string>('');
+  const [newChild, setNewChild] = useState<{ name: string; slug: string; sport: string; positionType: 'goalie' | 'field' } | null>(null);
   const check = trpc.portfolio.checkToken.useQuery({ token }, { enabled: false });
+  const playersQuery = trpc.portfolio.listPlayers.useQuery({ token }, { enabled: authed });
+  const query = trpc.portfolio.get.useQuery({ slug: slug || undefined });
+  const createPlayer = trpc.portfolio.createPlayer.useMutation({
+    onSuccess: () => { utils.portfolio.listPlayers.invalidate(); utils.portfolio.get.invalidate(); },
+  });
 
-  const updatePlayer = trpc.portfolio.updatePlayer.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
+  const updatePlayer = trpc.portfolio.updatePlayer.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); utils.portfolio.listPlayers.invalidate(); } });
   const upsertSeason = trpc.portfolio.upsertSeason.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
   const deleteSeason = trpc.portfolio.deleteSeason.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
   const upsertVideo = trpc.portfolio.upsertVideo.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
@@ -35,7 +42,9 @@ export default function Admin() {
 
   const d = query.data;
   const [playerForm, setPlayerForm] = useState<Record<string, string | number> | null>(null);
-  const pf = playerForm ?? (d?.player
+  const [formSlug, setFormSlug] = useState<string | null>(null);
+  const shownSlug = formSlug ?? slug;
+  const pf = (playerForm && shownSlug === slug) ? playerForm : (d?.player
     ? Object.fromEntries(Object.entries(d.player).filter(([, v]) => typeof v === 'string' || typeof v === 'number')) as Record<string, string | number>
     : null);
 
@@ -59,6 +68,9 @@ export default function Admin() {
     );
   }
 
+  const players = playersQuery.data ?? [];
+  const selectChild = (s: string) => { setSlug(s); setFormSlug(null); setPlayerForm(null); setSeasonForm(null); setVideoForm(null); setNewChild(null); };
+
   return (
     <div className="admin-wrap" style={{ maxWidth: 860 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 26 }}>
@@ -67,27 +79,96 @@ export default function Admin() {
       </div>
       {msg && <p style={{ color: 'var(--bright)', marginBottom: 14 }}>{msg}</p>}
 
+      {/* children */}
+      <div className="admin-card glass">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <h2 className="font-display" style={{ fontSize: 20 }}>Дети</h2>
+          <button className="btn btn-ghost" style={{ fontSize: 13, padding: '8px 16px' }}
+            onClick={() => setNewChild({ name: '', slug: '', sport: 'hockey', positionType: 'field' })}>
+            + Ребёнок
+          </button>
+        </div>
+        {players.map((p) => (
+          <div key={p.id} className="admin-row" style={slug === p.slug ? { borderColor: 'var(--bright)' } : undefined}>
+            <div>
+              <b>{p.name}</b>
+              <small style={{ display: 'block', color: 'var(--ice)' }}>sportcv.ru/p/{p.slug} · {p.positionType === 'goalie' ? 'Вратарь' : 'Полевой игрок'}</small>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="admin-mini" onClick={() => selectChild(p.slug)}>Открыть</button>
+              <a className="admin-mini" href={`/p/${p.slug}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Сайт ↗</a>
+            </div>
+          </div>
+        ))}
+        {!slug && players.length > 0 && !newChild && (
+          <p style={{ color: 'var(--ice)', fontSize: 13, marginTop: 10 }}>Выберите ребёнка кнопкой «Открыть», чтобы редактировать его данные.</p>
+        )}
+
+        {newChild && (
+          <div className="admin-form">
+            <div className="admin-grid">
+              <label className="admin-field"><span>Имя (ИВАН П.)</span>
+                <input className="admin-input" value={newChild.name} onChange={(e) => setNewChild({ ...newChild, name: e.target.value })} /></label>
+              <label className="admin-field"><span>Адрес страницы (латиница)</span>
+                <input className="admin-input" value={newChild.slug} placeholder="ivan-p"
+                  onChange={(e) => setNewChild({ ...newChild, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></label>
+              <label className="admin-field"><span>Спорт</span>
+                <select className="admin-input" value={newChild.sport} onChange={(e) => setNewChild({ ...newChild, sport: e.target.value })}>
+                  {SPORTS.map((s) => <option key={s.id} value={s.id} disabled={!s.enabled}>{s.label}</option>)}
+                </select></label>
+              <label className="admin-field"><span>Амплуа</span>
+                <select className="admin-input" value={newChild.positionType}
+                  onChange={(e) => setNewChild({ ...newChild, positionType: e.target.value as 'goalie' | 'field' })}>
+                  {POSITION_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select></label>
+            </div>
+            <p style={{ color: 'var(--ice)', fontSize: 13, margin: '10px 0 0' }}>
+              Показатели создадутся автоматически: {statTemplate(newChild.sport, newChild.positionType).join(' · ')}
+            </p>
+            <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+              <button className="btn btn-solid" style={{ padding: '10px 22px' }}
+                onClick={() => createPlayer.mutate({ token, ...newChild }, {
+                  onSuccess: () => { setSlug(newChild.slug); setNewChild(null); setPlayerForm(null); flash('Ребёнок добавлен — заполните анкету ниже'); },
+                  onError: (e) => flash(e.message),
+                })}>
+                Создать
+              </button>
+              <button className="btn btn-ghost" style={{ padding: '10px 22px' }} onClick={() => setNewChild(null)}>Отмена</button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* player */}
-      {pf && (
+      {slug && pf && (
         <div className="admin-card glass">
           <h2 className="font-display" style={{ fontSize: 20, marginBottom: 18 }}>Анкета игрока</h2>
           <div className="admin-grid">
-            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа'], ['club', 'Клуб'], ['team', 'Команда'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['motto', 'Девиз'], ['email', 'Почта']] as const).map(([k, label]) => (
+            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['team', 'Команда'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['motto', 'Девиз'], ['email', 'Почта']] as const).map(([k, label]) => (
               <label key={k} className="admin-field">
                 <span>{label}</span>
                 <input className="admin-input" value={String(pf[k] ?? '')}
                   onChange={(e) => setPlayerForm({ ...pf, [k]: k === 'number' ? Number(e.target.value) : e.target.value })} />
               </label>
             ))}
+            <label className="admin-field"><span>Адрес страницы</span>
+              <input className="admin-input" value={String(pf.slug ?? '')}
+                onChange={(e) => setPlayerForm({ ...pf, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></label>
+            <label className="admin-field"><span>Тип амплуа (шаблон статистики)</span>
+              <select className="admin-input" value={String(pf.positionType ?? 'field')}
+                onChange={(e) => setPlayerForm({ ...pf, positionType: e.target.value })}>
+                {POSITION_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select></label>
           </div>
           <button className="btn btn-solid" style={{ marginTop: 18 }}
-            onClick={() => updatePlayer.mutate({ token, name: String(pf.name), number: Number(pf.number), position: String(pf.position), club: String(pf.club), team: String(pf.team), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto), email: String(pf.email) }, { onSuccess: () => flash('Анкета сохранена') })}>
+            onClick={() => updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto), email: String(pf.email) }, { onSuccess: () => { setSlug(String(pf.slug)); flash('Анкета сохранена'); }, onError: (e) => flash(e.message) })}>
             Сохранить анкету
           </button>
         </div>
       )}
 
       {/* seasons */}
+      {slug && d?.player && (
       <div className="admin-card glass">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <h2 className="font-display" style={{ fontSize: 20 }}>Сезоны и статистика</h2>
@@ -130,7 +211,7 @@ export default function Admin() {
             <button className="admin-mini" onClick={() => setSeasonForm({ ...seasonForm, stats: [...seasonForm.stats, { label: '', value: 0, sortOrder: seasonForm.stats.length }] })}>+ Показатель</button>
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
-                onClick={() => upsertSeason.mutate({ token, ...seasonForm, stats: seasonForm.stats.map((s, i) => ({ ...s, sortOrder: i })) }, { onSuccess: () => { setSeasonForm(null); flash('Сезон сохранён'); } })}>
+                onClick={() => upsertSeason.mutate({ token, ...seasonForm, playerId: d.player!.id, stats: seasonForm.stats.map((s, i) => ({ ...s, sortOrder: i })) }, { onSuccess: () => { setSeasonForm(null); flash('Сезон сохранён'); } })}>
                 Сохранить
               </button>
               <button className="btn btn-ghost" style={{ padding: '10px 22px' }} onClick={() => setSeasonForm(null)}>Отмена</button>
@@ -138,8 +219,10 @@ export default function Admin() {
           </div>
         )}
       </div>
+      )}
 
       {/* videos */}
+      {slug && d?.player && (
       <div className="admin-card glass">
         <h2 className="font-display" style={{ fontSize: 20, marginBottom: 18 }}>Видео</h2>
         {d?.seasons.map((s) => (
@@ -215,6 +298,7 @@ export default function Admin() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

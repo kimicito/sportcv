@@ -12,9 +12,12 @@ async function main() {
   }
 
   const [{ id: playerId }] = await db.insert(players).values({
+    slug: "daniel-a",
     name: "ДАНИЭЛ А.",
+    sport: "hockey",
     number: 1,
     position: "Вратарь",
+    positionType: "goalie",
     club: "ХК «Центр»",
     team: "Команда 2013 г.р.",
     born: "30.04.2013",

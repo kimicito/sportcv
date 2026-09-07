@@ -2,9 +2,12 @@ import { mysqlTable, serial, varchar, int, bigint, timestamp, boolean } from "dr
 
 export const players = mysqlTable("players", {
   id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 100 }).notNull().default("").unique(), // sportcv.ru/p/{slug}
   name: varchar("name", { length: 255 }).notNull(),
+  sport: varchar("sport", { length: 50 }).notNull().default("hockey"), // hockey, потом football...
   number: int("number").notNull().default(1),
   position: varchar("position", { length: 100 }).notNull().default("Вратарь"),
+  positionType: varchar("positionType", { length: 20 }).notNull().default("goalie"), // goalie | field
   club: varchar("club", { length: 255 }).notNull().default(""),
   team: varchar("team", { length: 255 }).notNull().default(""),
   born: varchar("born", { length: 50 }).notNull().default(""),
