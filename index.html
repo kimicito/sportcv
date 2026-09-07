@@ -231,7 +231,7 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
 <section id="broadcasts">
   <div class="wrap">
     <h2 class="font-display reveal">Трансляции <span>игр</span></h2>
-    <p class="lead reveal">Все записи матчей собраны в одном месте — смотрите прямо здесь, без перехода на другие сайты. Таймкоды под видео открывают нужный момент.</p>
+    <p class="lead reveal">Все записи матчей собраны в одном месте — смотрите прямо здесь. Таймкоды под видео открывают нужный момент. Если звука нет — включите его кнопкой динамика в правом нижнем углу плеера.</p>
     <div class="videos-grid">
       <div class="video-card glass reveal" data-vk="-226727605_456240472">
         <div class="vscreen">
@@ -241,7 +241,7 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
           <span class="vtag">Прямая трансляция</span>
           <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
         </div>
-        <div class="vinfo"><p>Трансляция матча (ВК Видео)</p><small>6 сентября 2026 · смотреть на сайте</small><a href="https://vkvideo.ru/video-226727605_456240472" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--bright);text-decoration:underline">Открыть в ВК Видео ↗</a></div>
+        <div class="vinfo"><p>Трансляция матча (ВК Видео)</p><small>6 сентября 2026 · смотреть на сайте</small><div class="vk-open" data-url="https://vkvideo.ru/video-226727605_456240472" style="position:absolute;right:10px;bottom:10px;z-index:5;font-size:12px;padding:7px 14px;border-radius:999px;background:rgba(5,15,34,.85);border:1px solid rgba(140,180,231,.4);color:var(--bright);cursor:pointer">Открыть в ВК ↗</div></div>
       </div>
       <div class="video-card glass reveal" data-vk="-226884990_456252388">
         <div class="vscreen">
@@ -251,7 +251,7 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
           <span class="vtag">Запись матча</span>
           <div class="vplay"><span><svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/></svg></span></div>
         </div>
-        <div class="vinfo"><p>3 Медведя — Орбита: видео матча</p><small>6 сентября 2026 · смотреть на сайте</small><a href="https://vkvideo.ru/video-226884990_456252388" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--bright);text-decoration:underline">Открыть в ВК Видео ↗</a>
+        <div class="vinfo"><p>3 Медведя — Орбита: видео матча</p><small>6 сентября 2026 · смотреть на сайте</small><div class="vk-open" data-url="https://vkvideo.ru/video-226884990_456252388" style="position:absolute;right:10px;bottom:10px;z-index:5;font-size:12px;padding:7px 14px;border-radius:999px;background:rgba(5,15,34,.85);border:1px solid rgba(140,180,231,.4);color:var(--bright);cursor:pointer">Открыть в ВК ↗</div>
           <div class="times">
             <button class="time-chip" data-t="1420"><b>23:40</b>Гол (пример таймкода)</button>
             <button class="time-chip" data-t="2500"><b>41:40</b>Голевая передача (пример)</button>
@@ -417,7 +417,9 @@ if(c.dataset.yt){
 scr.innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://www.youtube-nocookie.com/embed/'+c.dataset.yt+'?autoplay=1&rel=0'+(t?'&start='+t:'')+'" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>';
 }else if(c.dataset.vk){
 const p=c.dataset.vk.split('_');
-scr.innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://vkvideo.ru/video_ext.php?oid='+p[0]+'&id='+p[1]+'&autoplay=1'+(t?'&t='+t:'')+'" allow="autoplay;encrypted-media;fullscreen;picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+scr.innerHTML='<iframe style="position:absolute;inset:0;width:100%;height:100%" src="https://vkvideo.ru/video_ext.php?oid='+p[0]+'&id='+p[1]+(t?'&t='+t:'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock" allowfullscreen frameborder="0"></iframe>';
+const link=c.querySelector('.vk-open');
+if(link){scr.appendChild(link);setTimeout(()=>{link.style.transition='opacity .6s';link.style.opacity='0';link.style.pointerEvents='none'},15000)}
 }}
 document.querySelectorAll('.video-card').forEach(c=>{
 const scr=c.querySelector('.vscreen');
@@ -441,6 +443,8 @@ const data={title:document.title,text:'Портфолио юного хокке�
 if(navigator.share){try{await navigator.share(data)}catch(e){}}
 else{try{await navigator.clipboard.writeText(data.url);b.textContent='Ссылка скопирована!';setTimeout(()=>b.textContent=b.dataset.label||'Поделиться',2000)}catch(e){prompt('Скопируйте ссылку:',data.url)}}
 }));
+// vk open link overlay
+document.querySelectorAll('.vk-open').forEach(l=>l.addEventListener('click',e=>{e.stopPropagation();window.open(l.dataset.url,'_blank','noopener')}));
 // order modal
 const modal=document.getElementById('orderModal');
 document.querySelectorAll('.open-modal').forEach(b=>b.addEventListener('click',()=>{modal.classList.add('open');document.body.style.overflow='hidden'}));
