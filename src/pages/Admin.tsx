@@ -49,7 +49,7 @@ export default function Admin() {
     : null);
 
   const [seasonForm, setSeasonForm] = useState<{ id?: number; label: string; updated: string; sortOrder: number; stats: StatRow[] } | null>(null);
-  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; isHighlight: boolean; sortOrder: number; times: TimeRow[] } | null>(null);
+  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; sortOrder: number; times: TimeRow[] } | null>(null);
 
   if (!authed) {
     return (
@@ -230,7 +230,7 @@ export default function Admin() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <b style={{ color: 'var(--ice)' }}>Сезон {s.label}</b>
               <button className="btn btn-ghost" style={{ fontSize: 13, padding: '6px 14px' }}
-                onClick={() => setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', isHighlight: false, sortOrder: s.videos.length, times: [] })}>
+                onClick={() => setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', summary: '', isHighlight: false, sortOrder: s.videos.length, times: [] })}>
                 + Видео
               </button>
             </div>
@@ -241,7 +241,7 @@ export default function Admin() {
                   <small style={{ display: 'block', color: 'var(--ice)' }}>{v.provider}:{v.externalId} · таймкодов: {v.times.length}</small>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, isHighlight: v.isHighlight, sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
+                  <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
                   <button className="admin-mini danger" onClick={() => { if (confirm('Удалить видео?')) deleteVideo.mutate({ token, id: v.id }, { onSuccess: () => flash('Видео удалено') }); }}>✕</button>
                 </div>
               </div>
@@ -273,6 +273,10 @@ export default function Admin() {
                   <option value="1">Да</option>
                 </select></label>
             </div>
+            <label className="admin-field" style={{ marginTop: 14 }}><span>Разбор матча (текст от ИИ — вставьте готовое резюме)</span>
+              <textarea className="admin-input" rows={4} value={videoForm.summary}
+                onChange={(e) => setVideoForm({ ...videoForm, summary: e.target.value })}
+                placeholder="Например: Сыгранный матч против «Созвездия»: Даниэл отразил ключевые броски…" /></label>
             <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>Таймкоды (секунды считаются автоматически из м:сс):</p>
             {videoForm.times.map((t, i) => (
               <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>

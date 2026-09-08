@@ -1,4 +1,4 @@
-import { mysqlTable, serial, varchar, int, bigint, timestamp, boolean } from "drizzle-orm/mysql-core";
+import { mysqlTable, serial, varchar, text, int, bigint, timestamp, boolean } from "drizzle-orm/mysql-core";
 
 export const players = mysqlTable("players", {
   id: serial("id").primaryKey(),
@@ -43,6 +43,7 @@ export const videos = mysqlTable("videos", {
   title: varchar("title", { length: 255 }).notNull(),
   sub: varchar("sub", { length: 255 }).notNull().default(""),
   isHighlight: boolean("isHighlight").notNull().default(false),
+  summary: text("summary"), // ИИ-разбор матча, вставляется из админки
   sortOrder: int("sortOrder").notNull().default(0),
 });
 

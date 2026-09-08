@@ -8,7 +8,7 @@ import { trpc } from '@/providers/trpc';
 
 /* ===== types ===== */
 interface Timestamp { seconds: number; label: string; }
-interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; times?: Timestamp[]; }
+interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; summary?: string; times?: Timestamp[]; }
 interface Stat { value: number; label: string; }
 interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; }
 interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; }
@@ -131,6 +131,15 @@ function VideoCard({ v }: { v: Video }) {
       <div className="vinfo">
         <p>{v.title}</p>
         <small>{v.sub}</small>
+        {v.summary && (
+          <div className="ai-summary">
+            <p className="ai-summary-tag">Разбор матча · ИИ</p>
+            <p className="ai-summary-text">{v.summary}</p>
+            {v.times && v.times.length > 0 && (
+              <p className="ai-summary-hint">Эпизоды с участием игрока — клик перематывает видео:</p>
+            )}
+          </div>
+        )}
         {v.times && v.times.length > 0 && (
           <div className="times">
             {v.times.map((t) => (
@@ -166,6 +175,7 @@ export default function Portfolio() {
       vk: v.provider === 'vk' ? v.externalId : undefined,
       yt: v.provider === 'yt' ? v.externalId : undefined,
       tag: v.tag, title: v.title, sub: v.sub,
+      summary: v.summary ?? undefined,
       times: v.times.map((t) => ({ seconds: t.seconds, label: t.label })),
     })),
   })) : fallbackSeasons);

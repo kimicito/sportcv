@@ -163,6 +163,7 @@ export const portfolioRouter = createRouter({
       externalId: z.string(),
       tag: z.string(), title: z.string(), sub: z.string(),
       isHighlight: z.boolean(),
+      summary: z.string().default(""),
       sortOrder: z.number(),
       times: z.array(z.object({ seconds: z.number(), label: z.string(), sortOrder: z.number() })),
     }))
@@ -173,6 +174,7 @@ export const portfolioRouter = createRouter({
         seasonId: input.seasonId, provider: input.provider, externalId: input.externalId,
         tag: input.tag, title: input.title, sub: input.sub,
         isHighlight: input.isHighlight, sortOrder: input.sortOrder,
+        summary: input.summary || null,
       };
       let videoId = input.id;
       if (videoId) {
