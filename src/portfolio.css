@@ -156,3 +156,5 @@ footer .note{font-size:13px;color:rgba(140,180,231,.6);max-width:360px}
 footer .wrap{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap}
 footer .font-display{font-size:22px}
 footer a{text-decoration:underline;color:var(--ice)}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:12px;line-height:1.5;color:rgba(140,180,231,.75)}
+.consent input{margin-top:3px;accent-color:#4d9fff;flex-shrink:0}

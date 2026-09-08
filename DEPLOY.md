@@ -79,3 +79,26 @@ docker build -t sportcv . && docker rm -f sportcv && docker run -d --name sportc
 ```
 
 Данные в базе при обновлениях не теряются.
+
+## Резервное копирование (обязательно)
+
+В проекте есть готовый скрипт `backup.sh`. Настройка на VPS:
+
+```bash
+# 1. Положите скрипт и .env в одну папку
+mkdir -p /opt/sportcv && cp backup.sh .env /opt/sportcv/
+chmod +x /opt/sportcv/backup.sh
+apt install -y mysql-client   # нужен mysqldump
+
+# 2. Проверьте вручную — в /opt/sportcv/backups появится .sql.gz
+/opt/sportcv/backup.sh
+
+# 3. Ежедневный запуск в 4:00 ночи
+crontab -e
+# добавьте строку:
+0 4 * * * /opt/sportcv/backup.sh >> /var/log/sportcv-backup.log 2>&1
+```
+
+Копии хранятся 30 дней, старые удаляются автоматически. Для надёжности раскомментируйте в скрипте строку с `rclone` — копии будут уходить ещё и в облако (Яндекс.Диск/S3).
+
+**Восстановление из копии:** `gunzip < sportcv-ДАТА.sql.gz | mysql -h ХОСТ -u ПОЛЬЗОВАТЕЛЬ -p БАЗА`

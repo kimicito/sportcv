@@ -416,6 +416,10 @@ export default function Portfolio() {
                   <div className="field"><label>Ваше имя</label><input required placeholder="Например, Анна" /></div>
                   <div className="field"><label>Телефон или Telegram</label><input required placeholder="+7 ___ ___-__-__ или @nickname" /></div>
                   <div className="field"><label>Клуб и год рождения ребёнка</label><input placeholder='ХК «Центр», 2013 г.р.' /></div>
+                  <label className="consent">
+                    <input type="checkbox" required />
+                    <span>Я — родитель (законный представитель) ребёнка и соглашаюсь на обработку и публикацию его персональных данных (имя, фото, статистика) в соответствии со ст. 9 ФЗ-152 «О персональных данных»</span>
+                  </label>
                   <button type="submit" className="btn btn-solid" style={{ width: '100%' }}>Отправить заявку</button>
                 </form>
               </div>
