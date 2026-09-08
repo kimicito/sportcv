@@ -258,7 +258,7 @@ export default function Portfolio() {
           </div>
           <p className="tag reveal">{player.club} · {player.team}</p>
           <h1 className="font-display text-ice reveal">{player.name.replace(' ', '\u00A0')}</h1>
-          <p className="hero-sub reveal">№{player.number} · {player.position} — «{player.motto}»</p>
+          <p className="hero-sub reveal">№{player.number} · {player.position}</p>
           <div className="btn-row reveal">
             <a className="btn btn-solid" href="#highlights">Лучшие моменты</a>
             <a className="btn btn-ghost" href="#broadcasts">Все трансляции</a>
@@ -278,7 +278,7 @@ export default function Portfolio() {
                 <div><dt>Амплуа</dt><dd>{player.position}</dd></div>
                 <div><dt>Хват</dt><dd>{player.grip}</dd></div>
                 <div><dt>Клуб</dt><dd>{player.club}</dd></div>
-                <div><dt>Год</dt><dd>{player.year}</dd></div>
+                <div><dt>Чемпионат</dt><dd>Соревнования г. Москвы, группа «В»</dd></div>
                 <div><dt>Игровой номер</dt><dd>№{player.number}</dd></div>
               </dl>
             </div>
@@ -323,8 +323,7 @@ export default function Portfolio() {
         <div className="wrap">
           <h2 className="font-display reveal">Трансляции <span>игр</span></h2>
           <p className="lead reveal">
-            Все записи матчей собраны в одном месте — смотрите прямо здесь. Таймкоды под видео открывают нужный момент.
-            Если звука нет — включите его кнопкой динамика в правом нижнем углу плеера.
+            Все трансляции матчей собраны в одном месте — смотрите прямо здесь и делитесь с родными и друзьями. Все ваши видеозаписи хранятся в одном портфолио. Таймкоды под видео помогут найти момент с участием игрока.
           </p>
           {season && season.videos.length > 0 ? (
             <div className="videos-grid">
@@ -348,7 +347,8 @@ export default function Portfolio() {
           <p className="lead reveal">Нарезки сейвов и ключевых эпизодов — удобно показать тренеру или пересмотреть в кругу семьи.</p>
           <div className="glass reveal" style={{ borderRadius: 20, padding: '44px 32px', textAlign: 'center' }}>
             <p className="font-display" style={{ fontSize: 20, marginBottom: 10 }}>Здесь появятся нарезки лучших моментов</p>
-            <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto' }}>Мы сами монтируем ролики из трансляций: сейвы, выходы 1-на-1, отражённые буллиты. В рамках сопровождения — новая нарезка каждый месяц.</p>
+            <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto 22px' }}>Мы сами монтируем ролики из трансляций: сейвы, выходы 1-на-1, отражённые буллиты. Опция подключается отдельно к сопровождению — новая нарезка каждый месяц.</p>
+            <button className="btn btn-solid" onClick={() => { setModal(true); setSent(false); }}>Заказать</button>
           </div>
         </div>
       </section>
@@ -383,8 +383,9 @@ export default function Portfolio() {
         <div className="wrap" style={{ textAlign: 'center' }}>
           <h2 className="font-display reveal">Сколько это <span>стоит</span></h2>
           <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>Разовое создание сайта и ежемесячное сопровождение в течение сезона.</p>
-          <div className="price-grid-3" style={{ marginTop: 44, textAlign: 'left' }}>
-            <div className="price-card glass reveal">
+          <div className="price-grid-2" style={{ marginTop: 44, textAlign: 'left' }}>
+            <div className="price-card glass hot reveal">
+              <span className="price-badge">Начать здесь</span>
               <p className="price-name">Создание сайта</p>
               <p className="price-val text-ice">9 900 ₽</p>
               <p className="price-per">разовый платёж</p>
@@ -393,32 +394,22 @@ export default function Portfolio() {
                 <li>Фото, анкета, статистика сезона</li>
                 <li>Встраивание видео и трансляций</li>
                 <li>Сбор уже существующих ссылок</li>
-              </ul>
-              <button className="btn btn-ghost" style={{ width: '100%', textAlign: 'center' }} onClick={() => { setModal(true); setSent(false); }}>Оставить заявку</button>
-            </div>
-            <div className="price-card glass hot reveal">
-              <span className="price-badge">Популярно</span>
-              <p className="price-name">Лучшие моменты</p>
-              <p className="price-val text-ice">1 900 ₽</p>
-              <p className="price-per">в месяц, отмена в любой момент</p>
-              <ul className="price-list">
-                <li>Всё из тарифа «Архив сезона»</li>
-                <li>Нарезки лучших моментов игрока</li>
-                <li>Таймкоды сейвов к каждому матчу</li>
-                <li>Новая нарезка каждый месяц</li>
+                <li>+ 1 месяц сопровождения</li>
               </ul>
               <button className="btn btn-solid" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
             </div>
             <div className="price-card glass reveal">
-              <p className="price-name">Архив сезона</p>
-              <p className="price-val text-ice">500 ₽</p>
-              <p className="price-per">в месяц, отмена в любой момент</p>
+              <p className="price-name">Поддержка в сезоне</p>
+              <p className="price-val text-ice">990 ₽ <span style={{ fontSize: 16, color: 'var(--ice)' }}>/ мес</span></p>
+              <p className="price-per">или 10 000 ₽ / год · отмена в любой момент</p>
               <ul className="price-list">
                 <li>Собираем все ссылки на игры и трансляции</li>
                 <li>Обновляем статистику и регалии</li>
                 <li>Ничего не потеряется — всё в одном месте</li>
+                <li>Таймкоды голов и передач к каждому матчу по комментариям ведущего</li>
+                <li>Резюме по игре игрока, если ведущий про него говорил в трансляции</li>
               </ul>
-              <button className="btn btn-ghost" style={{ width: '100%', textAlign: 'center' }} onClick={() => { setModal(true); setSent(false); }}>Оставить заявку</button>
+              <button className="btn btn-ghost" style={{ width: '100%', textAlign: 'center' }} onClick={() => { setModal(true); setSent(false); }}>Оформить поддержку</button>
             </div>
           </div>
         </div>

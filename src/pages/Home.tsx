@@ -103,8 +103,9 @@ export default function Home() {
         <div className="wrap" style={{ textAlign: 'center' }}>
           <h2 className="font-display reveal">Сколько это <span>стоит</span></h2>
           <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>Разовое создание сайта и ежемесячное сопровождение в течение сезона.</p>
-          <div className="price-grid-3" style={{ marginTop: 44, textAlign: 'left' }}>
-            <div className="price-card glass reveal">
+          <div className="price-grid-2" style={{ marginTop: 44, textAlign: 'left' }}>
+            <div className="price-card glass hot reveal">
+              <span className="price-badge">Начать здесь</span>
               <p className="price-name">Создание сайта</p>
               <p className="price-val text-ice">9 900 ₽</p>
               <p className="price-per">разовый платёж</p>
@@ -113,32 +114,22 @@ export default function Home() {
                 <li>Фото, анкета, статистика сезона</li>
                 <li>Встраивание видео и трансляций</li>
                 <li>Сбор уже существующих ссылок</li>
-              </ul>
-              <button className="btn btn-ghost" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Оставить заявку</button>
-            </div>
-            <div className="price-card glass hot reveal">
-              <span className="price-badge">Популярно</span>
-              <p className="price-name">Лучшие моменты</p>
-              <p className="price-val text-ice">1 900 ₽</p>
-              <p className="price-per">в месяц, отмена в любой момент</p>
-              <ul className="price-list">
-                <li>Всё из тарифа «Архив сезона»</li>
-                <li>Нарезки лучших моментов игрока</li>
-                <li>Таймкоды сейвов к каждому матчу</li>
-                <li>Новая нарезка каждый месяц</li>
+                <li>+ 1 месяц сопровождения</li>
               </ul>
               <button className="btn btn-solid" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
             </div>
             <div className="price-card glass reveal">
-              <p className="price-name">Архив сезона</p>
-              <p className="price-val text-ice">500 ₽</p>
-              <p className="price-per">в месяц, отмена в любой момент</p>
+              <p className="price-name">Поддержка в сезоне</p>
+              <p className="price-val text-ice">990 ₽ <span style={{ fontSize: 16, color: 'var(--ice)' }}>/ мес</span></p>
+              <p className="price-per">или 10 000 ₽ / год · отмена в любой момент</p>
               <ul className="price-list">
                 <li>Собираем все ссылки на игры и трансляции</li>
                 <li>Обновляем статистику и регалии</li>
                 <li>Ничего не потеряется — всё в одном месте</li>
+                <li>Таймкоды голов и передач к каждому матчу по комментариям ведущего</li>
+                <li>Резюме по игре игрока, если ведущий про него говорил в трансляции</li>
               </ul>
-              <button className="btn btn-ghost" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Оставить заявку</button>
+              <button className="btn btn-ghost" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Оформить поддержку</button>
             </div>
           </div>
         </div>
@@ -149,7 +140,7 @@ export default function Home() {
         <div className="wrap">
           <div>
             <p className="font-display">SPORT<span style={{ color: 'var(--bright)' }}>CV</span></p>
-            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Вопросы и заказ: <a href="mailto:mtracorp@gmail.com">mtracorp@gmail.com</a></p>
+            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Вопросы и заказ: <a href="mailto:ask@sportcv.ru">ask@sportcv.ru</a></p>
           </div>
           <div style={{ textAlign: 'center' }}>
             <img src={qrImg} alt="QR-код для связи" width={132} height={132}
