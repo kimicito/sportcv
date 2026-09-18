@@ -146,6 +146,40 @@ export default function Home() {
         </div>
       </section>
 
+      <div className="ice-line" />
+
+      {/* pro review */}
+      <section id="pro">
+        <div className="wrap" style={{ textAlign: 'center' }}>
+          <p className="tag reveal">Премиум-услуга</p>
+          <h2 className="font-display reveal">Разбор от <span>профессионала</span></h2>
+          <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>
+            ИИ-разбор входит в поддержку сайта. А если нужен взгляд живого специалиста — матч вашего игрока разберёт профессиональный тренер по его амплуа: видеоразбор с пометками по таймкодам и конкретный план, что тренировать.
+          </p>
+          <div className="steps-grid" style={{ marginTop: 44, textAlign: 'left' }}>
+            {[
+              ['Вратарь', 'Тренер вратарей', 'Позиционная игра, выходы 1 на 1, игра клюшкой и блином, работа за воротами, психология после гола.'],
+              ['Защитник', 'Тренер по обороне', 'Первый пас, игра у борта и в слоте, выбор позиции, контроль соперника, выход из зоны под давлением.'],
+              ['Нападающий', 'Тренер по атаке', 'Бросок в касание и с ходу, завершение моментов, открывания, игра без шайбы, действия на пятаке.'],
+            ].map(([title, who, text]) => (
+              <div key={title} className="glass reveal" style={{ borderRadius: 18, padding: '26px 24px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <p style={{ color: 'var(--bright)', fontSize: 13, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>{who}</p>
+                <p className="font-display" style={{ fontSize: 24 }}>{title}</p>
+                <p style={{ color: 'var(--ice)', fontSize: 14, lineHeight: 1.6 }}>{text}</p>
+                <p style={{ marginTop: 'auto', paddingTop: 8, fontSize: 14, color: 'var(--ice)' }}>Что получаете: видеоразбор 10–15 минут по таймкодам матча + письменные рекомендации на 2 недели тренировок.</p>
+              </div>
+            ))}
+          </div>
+          <div className="glass reveal" style={{ marginTop: 26, borderRadius: 20, padding: '22px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', textAlign: 'left' }}>
+            <div>
+              <p style={{ fontWeight: 700, fontSize: 20 }}>2 490 ₽ <span style={{ color: 'var(--ice)', fontWeight: 400, fontSize: 15 }}>за разбор одного матча</span></p>
+              <p style={{ color: 'var(--ice)', fontSize: 14, marginTop: 6, maxWidth: 560 }}>Срок — 3 дня после того, как пришлёте ссылку на матч. Услуга доступна для любого игрока, даже без сайта на SportCV.</p>
+            </div>
+            <a className="btn btn-solid" style={{ whiteSpace: 'nowrap' }} href="mailto:ask@sportcv.ru?subject=Разбор%20матча%20профессионалом&body=Амплуа%20игрока:%0AСсылка%20на%20матч%20(VK/YouTube):%0AЧто%20важно%20разобрать:">Заказать разбор</a>
+          </div>
+        </div>
+      </section>
+
       {/* footer */}
       <footer>
         <div className="wrap">
