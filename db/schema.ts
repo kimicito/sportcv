@@ -15,6 +15,11 @@ export const players = mysqlTable("players", {
   year: varchar("year", { length: 20 }).notNull().default(""),
   motto: varchar("motto", { length: 255 }).notNull().default(""),
   email: varchar("email", { length: 320 }).notNull().default(""),
+  photoUrl: varchar("photoUrl", { length: 500 }).notNull().default(""),
+  cloudLinks: text("cloudLinks"),
+  championship: varchar("championship", { length: 255 }).notNull().default(""),
+  isDemo: boolean("isDemo").notNull().default(false), // пробная (бесплатная демо) страница
+  createdAt: timestamp("createdAt").defaultNow().notNull(), // для 30-дневного срока демо
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
@@ -44,6 +49,10 @@ export const videos = mysqlTable("videos", {
   sub: varchar("sub", { length: 255 }).notNull().default(""),
   isHighlight: boolean("isHighlight").notNull().default(false),
   summary: text("summary"), // ИИ-разбор матча, вставляется из админки
+  matchShots: int("matchShots"), // статистика матча: броски в створ
+  matchGoals: int("matchGoals"), // пропущенные голы
+  matchSavePct: int("matchSavePct"), // % отражённых
+  matchTimePct: int("matchTimePct"), // % времени на поле
   sortOrder: int("sortOrder").notNull().default(0),
 });
 
@@ -55,8 +64,42 @@ export const videoTimestamps = mysqlTable("video_timestamps", {
   sortOrder: int("sortOrder").notNull().default(0),
 });
 
+export const achievements = mysqlTable("achievements", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  seasonId: bigint("seasonId", { mode: "number", unsigned: true }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  detail: varchar("detail", { length: 255 }).notNull().default(""),
+  sortOrder: int("sortOrder").notNull().default(0),
+});
+
+export const photos = mysqlTable("photos", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  seasonId: bigint("seasonId", { mode: "number", unsigned: true }).notNull(),
+  url: varchar("url", { length: 500 }).notNull(),
+  caption: varchar("caption", { length: 255 }).notNull().default(""),
+  sortOrder: int("sortOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const playerTokens = mysqlTable("player_tokens", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull().unique(),
+  token: varchar("token", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const intakeRequests = mysqlTable("intake_requests", {
+  id: serial("id").primaryKey(),
+  payload: text("payload").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type Player = typeof players.$inferSelect;
 export type Season = typeof seasons.$inferSelect;
 export type Stat = typeof stats.$inferSelect;
 export type Video = typeof videos.$inferSelect;
 export type VideoTimestamp = typeof videoTimestamps.$inferSelect;
+export type Photo = typeof photos.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;

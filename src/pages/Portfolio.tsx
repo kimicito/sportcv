@@ -2,16 +2,19 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router';
 import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
+import heroFieldImg from '../assets/hero-field.jpg';
 import playerImg from '../assets/player.jpg';
-import qrImg from '../assets/qr.png';
 import { trpc } from '@/providers/trpc';
 
 /* ===== types ===== */
 interface Timestamp { seconds: number; label: string; }
-interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; summary?: string; times?: Timestamp[]; }
+interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; summary?: string; matchShots?: number | null; matchGoals?: number | null; matchSavePct?: number | null; matchTimePct?: number | null; times?: Timestamp[]; }
 interface Stat { value: number; label: string; }
-interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; }
-interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; }
+interface Photo { id: string; url: string; caption: string; }
+interface CloudLink { label: string; url: string; }
+interface Achievement { id: string; title: string; detail: string; }
+interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; photos?: Photo[]; achievements?: Achievement[]; }
+interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; }
 
 const fallbackPlayer: Player = {
   name: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
@@ -23,11 +26,11 @@ const fallbackPlayer: Player = {
 
 const fallbackSeasons: Season[] = [
   {
-    id: 's1', label: '2025/26',
+    id: 's1', label: '2026/27',
     updated: 'Обновлено 7 сентября 2026 · после матча с ХК «Орбита»',
     stats: [
       { value: 24, label: 'Игры' }, { value: 312, label: 'Броски в створ' },
-      { value: 28, label: 'Пропущено шайб' }, { value: 91, label: '% надёжности' },
+      { value: 28, label: 'Пропущено шайб' }, { value: 91, label: '% отраженных' },
       { value: 87, label: '% времени на площадке' }, { value: 1045, label: 'Минут на площадке' },
     ],
     videos: [
@@ -62,10 +65,10 @@ const fallbackSeasons: Season[] = [
     ],
   },
   {
-    id: 's2', label: '2024/25', updated: 'Сезон завершён · апрель 2026',
+    id: 's2', label: '2025/26', updated: 'Сезон завершён · апрель 2026',
     stats: [
       { value: 19, label: 'Игры' }, { value: 241, label: 'Броски в створ' },
-      { value: 31, label: 'Пропущено шайб' }, { value: 87, label: '% надёжности' },
+      { value: 31, label: 'Пропущено шайб' }, { value: 87, label: '% отраженных' },
       { value: 72, label: '% времени на площадке' }, { value: 798, label: 'Минут на площадке' },
     ],
     videos: [],
@@ -79,8 +82,19 @@ function useReveal(dep: unknown) {
       (es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('visible')),
       { threshold: 0.12 }
     );
-    document.querySelectorAll('.reveal:not(.visible)').forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const scan = () => {
+      document.querySelectorAll('.reveal:not(.visible)').forEach((el) => {
+        io.observe(el);
+        // if already in viewport (data loaded after observer setup), reveal immediately
+        const r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('visible');
+      });
+    };
+    scan();
+    // рескан после отрисовки/смены сезона — новые .reveal-узлы могли появиться позже
+    const t1 = setTimeout(scan, 150);
+    const t2 = setTimeout(scan, 600);
+    return () => { io.disconnect(); clearTimeout(t1); clearTimeout(t2); };
   }, [dep]);
 }
 
@@ -108,30 +122,93 @@ function Counter({ value }: { value: number }) {
 /* ===== video card ===== */
 function VideoCard({ v }: { v: Video }) {
   const [playing, setPlaying] = useState<null | { t?: number }>(null);
+  const [showTimes, setShowTimes] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const hasTimes = (v.times?.length ?? 0) > 0;
+  const hasMatchStats = v.matchShots != null || v.matchGoals != null || v.matchSavePct != null || v.matchTimePct != null;
+  const summaryLong = (v.summary?.length ?? 0) > 220;
+  const summaryShort = summaryLong ? v.summary!.slice(0, 220).replace(/\s\S*$/, '') + '…' : v.summary;
 
   const embed = () => {
     if (v.yt) return `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0${playing?.t ? `&start=${playing.t}` : ''}`;
     const [oid, id] = v.vk!.split('_');
     return `https://vkvideo.ru/video_ext.php?oid=${oid}&id=${id}${playing?.t ? `&t=${playing.t}` : ''}`;
   };
-  const vkUrl = v.vk ? `https://vkvideo.ru/video${v.vk}` : null;
+  const vkUrl = v.vk ? `https://vksport.vkvideo.ru/video${v.vk}` : null;
+
+  // Явный полноэкранный режим: включаем плеер и раскрываем на весь экран.
+  // На Android/Desktop — нативный fullscreen iframe; на Safari/iOS — оверлей поверх страницы.
+  const [overlayFs, setOverlayFs] = useState(false);
+
+  const openFullscreen = async () => {
+    if (!playing) setPlaying({});
+    // ждём, пока iframe смонтируется
+    let el: HTMLIFrameElement | null = null;
+    for (let i = 0; i < 40; i++) {
+      el = iframeRef.current;
+      if (el) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    if (!el) return;
+    const anyEl = el as HTMLIFrameElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+    const isSafari = /^((?!chrome|chromium|android).)*safari/i.test(navigator.userAgent);
+    const canNative = !isSafari && !!(document.fullscreenEnabled && el.requestFullscreen || anyEl.webkitRequestFullscreen);
+    if (canNative) {
+      try {
+        if (el.requestFullscreen) { await el.requestFullscreen(); return; }
+        if (anyEl.webkitRequestFullscreen) { await anyEl.webkitRequestFullscreen(); return; }
+      } catch { /* Safari мог отклонить — уходим в оверлей */ }
+    }
+    // Fallback для Safari/iOS: раскрываем видео поверх всей страницы
+    setOverlayFs(true);
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeOverlay = () => {
+    setOverlayFs(false);
+    document.body.style.overflow = '';
+  };
+
+  // Esc закрывает оверлей
+  useEffect(() => {
+    if (!overlayFs) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeOverlay(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlayFs]);
 
   return (
     <div className="video-card glass reveal">
-      <div className="vscreen" onClick={() => !playing && setPlaying({})}>
+      <div className={overlayFs ? 'vscreen vfs-open' : 'vscreen'} onClick={() => !playing && setPlaying({})}>
         {playing ? (
           <>
             <iframe
-              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+              ref={iframeRef}
+              style={overlayFs ? { position: 'absolute', inset: 0, width: '100%', height: '100%' } : { position: 'absolute', inset: 0, width: '100%', height: '100%' }}
               src={embed()}
               allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock"
               allowFullScreen
               frameBorder={0}
               title={v.title}
             />
-            {vkUrl && (
-              <a className="vk-open" href={vkUrl} target="_blank" rel="noopener"
-                 onClick={(e) => e.stopPropagation()}>Открыть в ВК ↗</a>
+            {overlayFs ? (
+              <button className="vfs-close" onClick={(e) => { e.stopPropagation(); closeOverlay(); }}
+                aria-label="Свернуть видео">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                Свернуть
+              </button>
+            ) : (
+            <button className="v-fullscreen" onClick={(e) => { e.stopPropagation(); openFullscreen(); }}
+              title="На весь экран" aria-label="Развернуть видео на весь экран">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Во весь экран
+            </button>
             )}
           </>
         ) : (
@@ -139,7 +216,14 @@ function VideoCard({ v }: { v: Video }) {
             <div className="vph">
               <span className="font-display vph-text">{v.yt ? 'YOUTUBE' : 'ВК ВИДЕО'}</span>
             </div>
-            <span className="vtag">{v.tag}</span>
+            <button className="v-fullscreen" onClick={(e) => { e.stopPropagation(); openFullscreen(); }}
+              title="На весь экран" aria-label="Развернуть видео на весь экран">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Во весь экран
+            </button>
+            {playing ? null : v.summary ? <span className="vtag">Разбор ИИ</span> : null}
             <div className="vplay"><span>
               <svg width="18" height="20" viewBox="0 0 18 20" fill="none">
                 <path d="M1 1.8v16.4c0 1 1.1 1.7 2 1.1l14-8.2c.8-.5.8-1.7 0-2.2L3 .7C2.1.2 1 .8 1 1.8Z" fill="#050f22"/>
@@ -149,22 +233,55 @@ function VideoCard({ v }: { v: Video }) {
         )}
       </div>
       <div className="vinfo">
-        <p>{v.title}</p>
-        <small>{v.sub}</small>
+        <div className="vtitle-row">
+          <p>{v.title}</p>
+          {vkUrl && (
+            <a className="vk-open-below" href={vkUrl} target="_blank" rel="noopener"
+               onClick={(e) => e.stopPropagation()}>VK ↗</a>
+          )}
+        </div>
         {v.summary && (
           <div className="ai-summary">
             <p className="ai-summary-tag">Разбор матча · ИИ</p>
-            <p className="ai-summary-text">{v.summary}</p>
-            <p className="ai-summary-src">Резюме подготовлено по комментариям ведущего трансляции</p>
-            {v.times && v.times.length > 0 && (
-              <p className="ai-summary-hint">Таймкоды — моменты, когда в игру вступал игрок (смотрите по времени видео):</p>
+            <p className="ai-summary-text">{showSummary ? v.summary : summaryShort}</p>
+            {summaryLong && (
+              <button className="ai-summary-more" onClick={(e) => { e.stopPropagation(); setShowSummary((s) => !s); }}>
+                {showSummary ? 'Свернуть' : 'Читать дальше'}
+              </button>
+            )}
+            {showSummary || !summaryLong ? (
+              <p className="ai-summary-src">Резюме подготовлено по комментариям ведущего трансляции</p>
+            ) : null}
+          </div>
+        )}
+        {(hasMatchStats || hasTimes) && (
+          <div className="vmatch-row">
+            {hasMatchStats && (
+              <button className="vtimes-toggle" onClick={(e) => { e.stopPropagation(); setShowStats((s) => !s); }}
+                aria-expanded={showStats} title={showStats ? 'Скрыть статистику' : 'Показать статистику'}>
+                {showStats ? '−' : '+'}<span>Статистика матча</span>
+              </button>
+            )}
+            {hasTimes && (
+              <button className="vtimes-toggle" onClick={(e) => { e.stopPropagation(); setShowTimes((s) => !s); }}
+                aria-expanded={showTimes} title={showTimes ? 'Скрыть таймкоды' : 'Показать таймкоды'}>
+                {showTimes ? '−' : '+'}<span>Таймкоды ({v.times!.length})</span>
+              </button>
             )}
           </div>
         )}
-        {v.times && v.times.length > 0 && (
+        {hasMatchStats && showStats && (
+          <div className="vmatch-stats">
+            {v.matchShots != null && <span className="vmatch-stat"><b>{v.matchShots}</b>броски в створ</span>}
+            {v.matchGoals != null && <span className="vmatch-stat"><b>{v.matchGoals}</b>голы</span>}
+            {v.matchSavePct != null && <span className="vmatch-stat"><b>{v.matchSavePct}%</b>отражённых</span>}
+            {v.matchTimePct != null && <span className="vmatch-stat"><b>{v.matchTimePct}%</b>времени на поле</span>}
+          </div>
+        )}
+        {hasTimes && showTimes && (
           v.summary ? (
             <ul className="episodes">
-              {v.times.map((t) => (
+              {v.times!.map((t) => (
                 <li key={t.seconds} className="episode">
                   <b>{t.label.split(' ')[0]}</b>{t.label.substring(t.label.indexOf(' ') + 1)}
                 </li>
@@ -172,7 +289,7 @@ function VideoCard({ v }: { v: Video }) {
             </ul>
           ) : (
           <div className="times">
-            {v.times.map((t) => (
+            {v.times!.map((t) => (
               <button key={t.seconds} className="time-chip"
                 onClick={(e) => { e.stopPropagation(); setPlaying({ t: t.seconds });
                   document.getElementById(`vc-${v.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
@@ -196,7 +313,8 @@ export default function Portfolio() {
     ? { ...query.data.player }
     : fallbackPlayer;
 
-  const seasons: Season[] = (query.data?.seasons?.length ? query.data.seasons.map((s) => ({
+  const seasons: Season[] = query.data
+    ? (query.data.seasons ?? []).map((s) => ({
     id: String(s.id),
     label: s.label,
     updated: s.updated,
@@ -207,23 +325,75 @@ export default function Portfolio() {
       yt: v.provider === 'yt' ? v.externalId : undefined,
       tag: v.tag, title: v.title, sub: v.sub,
       summary: v.summary ?? undefined,
+      matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null,
+      matchSavePct: v.matchSavePct ?? null, matchTimePct: v.matchTimePct ?? null,
       times: v.times.map((t) => ({ seconds: t.seconds, label: t.label })),
     })),
-  })) : fallbackSeasons);
+    photos: (s.photos ?? []).map((ph) => ({ id: String(ph.id), url: ph.url, caption: ph.caption })),
+    achievements: (s.achievements ?? []).map((a) => ({ id: String(a.id), title: a.title, detail: a.detail })),
+  }))
+    : fallbackSeasons;
 
   const [seasonId, setSeasonId] = useState<string | null>(null);
-  const activeId = seasonId ?? seasons[0]?.id ?? '';
-  const season = seasons.find((s) => s.id === activeId) ?? seasons[0];
+  const [userPicked, setUserPicked] = useState(false);
+  const latestSeason = seasons[seasons.length - 1] ?? seasons[0];
+  const activeId = (userPicked ? seasonId : null) ?? latestSeason?.id ?? '';
+  const season = seasons.find((s) => s.id === activeId) ?? latestSeason;
+
+  const seasonsWithVideo = seasons.filter((s) => (s.videos?.length ?? 0) > 0);
+  const latestVideoSeason = seasonsWithVideo[seasonsWithVideo.length - 1] ?? latestSeason;
+  const [videoSeasonId, setVideoSeasonId] = useState<string | null>(null);
+  const [videoPicked, setVideoPicked] = useState(false);
+  const videoActiveId = (videoPicked ? videoSeasonId : null) ?? latestVideoSeason?.id ?? '';
+  const videoSeason = seasons.find((s) => s.id === videoActiveId) ?? latestVideoSeason;
+  const hasSummary = seasons.some((s) => (s.videos ?? []).some((v) => v.summary));
+  const showUpgrade = slug !== 'arustamov' && !hasSummary;
+  // Демо-страница: срок жизни 30 дней с момента создания
+  const demoExpired = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
+    (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 30 * 24 * 3600 * 1000);
   const [scrolled, setScrolled] = useState(false);
-  const [modal, setModal] = useState(false);
-  const [sent, setSent] = useState(false);
-  useReveal(seasonId);
+  useReveal(`${seasonId}:${videoSeasonId}:${query.data ? 1 : 0}:${query.isPending ? 0 : 1}`);
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', on);
     return () => window.removeEventListener('scroll', on);
   }, []);
+
+  // Пока данные загружаются — экран загрузки (не показываем демо-данные)
+  if (query.isPending) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, background: 'var(--navy)', color: 'var(--ice)' }}>
+        <div className="load-spinner" aria-hidden="true" />
+        <p style={{ fontSize: 15, letterSpacing: '.04em', opacity: .85 }}>Загружаем страницу игрока…</p>
+      </div>
+    );
+  }
+
+  // Пробная страница старше 30 дней — показываем экран конверсии вместо контента
+  if (demoExpired) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'var(--navy)', color: 'var(--ice)', textAlign: 'center', padding: 24 }}>
+        <p className="font-display" style={{ fontSize: 28 }}>Пробный период <span style={{ color: 'var(--bright)' }}>завершён</span></p>
+        <p style={{ fontSize: 15, opacity: .85, maxWidth: 440 }}>Страница сохранена и ждёт перехода на полную версию: статистика сезона и каждого матча, таймкоды, разборы ИИ, QR-код. Создание — 7 490 ₽, сопровождение — 990 ₽/мес.</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+          <a className="btn btn-solid" href="mailto:ask@sportcv.ru?subject=%D0%9F%D0%B5%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%B8%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BD%D1%83%D1%8E%20%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%83%20%D0%B2%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%83%D1%8E">Оформить полную версию</a>
+          <a className="btn btn-ghost" href="/p/arustamov">Смотреть пример</a>
+        </div>
+      </div>
+    );
+  }
+
+  // Ошибка загрузки или игрок не найден — честное сообщение вместо демо-данных
+  if (query.isError || !query.data?.player) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'var(--navy)', color: 'var(--ice)', textAlign: 'center', padding: 24 }}>
+        <p className="font-display" style={{ fontSize: 28 }}><span style={{ color: 'var(--bright)' }}>#</span>Страница недоступна</p>
+        <p style={{ fontSize: 15, opacity: .8, maxWidth: 420 }}>Не удалось загрузить данные игрока. Проверьте ссылку или попробуйте обновить страницу.</p>
+        <a className="btn btn-ghost" href="/" style={{ marginTop: 8 }}>На главную Sportcv.ru</a>
+      </div>
+    );
+  }
 
   const share = async () => {
     const data = { title: document.title, text: 'Портфолио юного хоккеиста — все матчи, статистика и лучшие моменты в одном месте', url: location.href.split('#')[0] };
@@ -241,27 +411,26 @@ export default function Portfolio() {
             <a href="#player">Игрок</a>
             <a href="#stats">Статистика</a>
             <a href="#broadcasts">Трансляции</a>
-            <a href="#highlights">Лучшие моменты</a>
-            <a href="#pricing">Тарифы</a>
+            <a href="/" className="nav-home" title="SportCV — портфолио юных хоккеистов">SportCV</a>
           </nav>
-          <button className="btn btn-solid" style={{ padding: '10px 22px', fontSize: 14 }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
         </div>
       </header>
 
       {/* hero */}
       <section className="hero" id="top">
-        <img className="hero-bg" src={heroImg} alt="Вратарь в воротах" />
+        <img className="hero-bg" src={player.positionType === 'field' ? heroFieldImg : heroImg} alt={player.positionType === 'field' ? 'Полевой игрок в атаке' : 'Вратарь в воротах'} />
         <div className="wrap">
           <div className="hero-photo reveal">
-            <img src={playerImg} alt="Фото игрока" />
-            <span className="hero-photo-badge">Фото игрока · заменяется</span>
+            <img src={player.photoUrl || playerImg} alt="Фото игрока" />
+            {!player.photoUrl && <span className="hero-photo-badge">Фото игрока · заменяется</span>}
           </div>
           <p className="tag reveal">{player.club} · {player.team}</p>
-          <h1 className="font-display text-ice reveal">{player.name.replace(' ', '\u00A0')}</h1>
+          <h1 className="font-display text-ice reveal">{player.name.trim().split(/\s+/).map((w, i, arr) => (
+            <span key={i} className="hero-name-word">{w}{i < arr.length - 1 ? '\u00A0' : ''}</span>
+          ))}</h1>
           <p className="hero-sub reveal">№{player.number} · {player.position}</p>
           <div className="btn-row reveal">
-            <a className="btn btn-solid" href="#highlights">Лучшие моменты</a>
-            <a className="btn btn-ghost" href="#broadcasts">Все трансляции</a>
+            <a className="btn btn-ghost" href="#broadcasts">Смотреть матчи ↓</a>
             <button className="btn btn-ghost" onClick={share}>Поделиться</button>
           </div>
         </div>
@@ -278,7 +447,7 @@ export default function Portfolio() {
                 <div><dt>Амплуа</dt><dd>{player.position}</dd></div>
                 <div><dt>Хват</dt><dd>{player.grip}</dd></div>
                 <div><dt>Клуб</dt><dd>{player.club}</dd></div>
-                <div><dt>Чемпионат</dt><dd>Соревнования г. Москвы, группа «В»</dd></div>
+                {player.championship && <div><dt>Чемпионат</dt><dd>{player.championship}</dd></div>}
                 <div><dt>Игровой номер</dt><dd>№{player.number}</dd></div>
               </dl>
             </div>
@@ -289,6 +458,7 @@ export default function Portfolio() {
       <div className="ice-line" />
 
       {/* stats with season tabs */}
+      {!player.isDemo && (
       <section id="stats">
         <div className="wrap">
           <div className="season-row reveal">
@@ -296,13 +466,13 @@ export default function Portfolio() {
             <div className="season-tabs">
               {seasons.map((s) => (
                 <button key={s.id} className={`season-tab${s.id === activeId ? ' active' : ''}`}
-                  onClick={() => setSeasonId(s.id)}>{s.label}</button>
+                  onClick={() => { setUserPicked(true); setSeasonId(s.id); }}>{s.label}</button>
               ))}
             </div>
           </div>
           <h2 className="font-display reveal">Статистика <span>сезона {season?.label ?? ""}</span></h2>
           <p className="lead reveal" style={{ marginBottom: 0 }}>
-            Данные — из официальных протоколов матчей на hockeymos.ru. Броски в створ в протоколах не фиксируются — их мы вносим вручную после каждой игры.
+            Данные из доступных официальных источников.
           </p>
           <div className="stats-grid" style={{ marginTop: 40 }}>
             {(season?.stats ?? []).map((s) => (
@@ -315,156 +485,157 @@ export default function Portfolio() {
           <p className="reveal" style={{ marginTop: 22, color: 'rgba(140,180,231,.7)', fontSize: 13 }}>{season?.updated ?? ""}</p>
         </div>
       </section>
+      )}
+
+      {/* achievements */}
+      {(season?.achievements?.length ?? 0) > 0 && (
+        <>
+          <div className="ice-line" />
+          <section id="achievements">
+            <div className="wrap">
+              <p className="tag reveal">Сезон {season?.label ?? ''}</p>
+              <h2 className="font-display reveal">Достижения <span>игрока</span></h2>
+              <div className="ach-grid" style={{ marginTop: 34 }}>
+                {season!.achievements!.map((a) => (
+                  <div key={a.id} className="ach-card glass reveal">
+                    <span className="ach-medal">🏅</span>
+                    <p className="ach-title">{a.title}</p>
+                    {a.detail && <p className="ach-detail">{a.detail}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </>
+      )}
 
       <div className="ice-line" />
 
       {/* broadcasts */}
       <section id="broadcasts">
         <div className="wrap">
-          <h2 className="font-display reveal">Трансляции <span>игр</span></h2>
-          <p className="lead reveal">
-            Все трансляции матчей собраны в одном месте — смотрите прямо здесь и делитесь с родными и друзьями. Все ваши видеозаписи хранятся в одном портфолио. Таймкоды под видео помогут найти момент с участием игрока.
-          </p>
-          {season && season.videos.length > 0 ? (
+          <div className="season-row reveal">
+            <h2 className="font-display" style={{ margin: 0 }}>Трансляции <span>матчей</span></h2>
+            <div className="season-tabs" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: 'rgba(140,180,231,.6)' }}>Сезон:</span>
+              {seasons.map((s) => (
+                <button key={s.id} className={`season-tab${s.id === videoActiveId ? ' active' : ''}`}
+                  onClick={() => { setVideoPicked(true); setVideoSeasonId(s.id); }}>{s.label}</button>
+              ))}
+            </div>
+          </div>
+          <p className="lead reveal">Все трансляции матчей собраны в одном месте — смотрите прямо здесь и делитесь с родными и друзьями. Таймкоды под видео помогут найти момент с участием игрока.</p>
+          {(videoSeason?.videos?.length ?? 0) > 0 ? (
             <div className="videos-grid">
-              {season.videos.map((v) => <div id={`vc-${v.id}`} key={v.id}><VideoCard v={v} /></div>)}
+              {videoSeason!.videos!.map((v) => <VideoCard key={v.id} v={v} />)}
             </div>
           ) : (
-            <div className="glass reveal" style={{ borderRadius: 20, padding: '44px 32px', textAlign: 'center' }}>
-              <p className="font-display" style={{ fontSize: 20, marginBottom: 10 }}>Видео этого сезона в архиве</p>
-              <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto' }}>Ссылки на матчи сезона {season?.label ?? ""} переносятся по запросу — напишите нам, добавим.</p>
+            <div className="glass reveal" style={{ borderRadius: 20, padding: '36px 28px', textAlign: 'center', color: 'var(--ice)' }}>
+              В сезоне {videoSeason?.label ?? ''} трансляций пока нет — посмотрите другой сезон.
+            </div>
+          )}
+          {player.isDemo && (
+            <div className="upsell glass reveal">
+              <p style={{ fontWeight: 700, marginBottom: 8 }}>Это пробная версия страницы (бесплатно, 30 дней)</p>
+              <p>В полной версии: статистика сезона и каждого матча, таймкоды лучших моментов, разбор ИИ по трансляции, фотоальбом и QR-код игрока.</p>
+              <p className="upsell-price" style={{ margin: '10px 0 6px' }}>Полная версия — 7 490 ₽ + 990 ₽/мес</p>
+              <a href="/p/arustamov" target="_blank" rel="noopener">Смотреть полную версию →</a>
             </div>
           )}
         </div>
       </section>
 
-      <div className="ice-line" />
-
-      {/* highlights */}
-      <section id="highlights">
-        <div className="wrap">
-          <h2 className="font-display reveal">Лучшие <span>моменты</span></h2>
-          <p className="lead reveal">Нарезки сейвов и ключевых эпизодов — удобно показать тренеру или пересмотреть в кругу семьи.</p>
-          <div className="glass reveal" style={{ borderRadius: 20, padding: '44px 32px', textAlign: 'center' }}>
-            <p className="font-display" style={{ fontSize: 20, marginBottom: 10 }}>Здесь появятся нарезки лучших моментов</p>
-            <p style={{ color: 'var(--ice)', maxWidth: 520, margin: '0 auto 22px' }}>Мы сами монтируем ролики из трансляций: сейвы, выходы 1-на-1, отражённые буллиты. Опция подключается отдельно к сопровождению — новая нарезка каждый месяц.</p>
-            <button className="btn btn-solid" onClick={() => { setModal(true); setSent(false); }}>Заказать</button>
-          </div>
-        </div>
-      </section>
-
-      <div className="ice-line" />
-
-      {/* how it works */}
-      <section id="how">
-        <div className="wrap">
-          <h2 className="font-display reveal">Как это <span>работает</span></h2>
-          <p className="lead reveal">Такой же сайт мы сделаем для вашего ребёнка — и будем поддерживать его в актуальном состоянии весь сезон.</p>
-          <div className="steps-grid" style={{ marginTop: 44 }}>
-            {[
-              ['01', 'Присылаете материалы', 'Фото, ссылки на трансляции, результаты матчей — как удобно: в WhatsApp или Telegram.'],
-              ['02', 'Мы собираем сайт', 'Анкета, статистика, видео и нарезки лучших моментов — всё в одном месте, без переходов по ссылкам.'],
-              ['03', 'Делитесь одной ссылкой', 'Отправляете тренерам, селекционерам и родным. После каждого матча мы обновляем сайт сами.'],
-            ].map(([n, t, d]) => (
-              <div key={n} className="step glass reveal">
-                <p className="step-num">{n}</p>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="ice-line" />
-
-      {/* pricing */}
-      <section id="pricing">
-        <div className="wrap" style={{ textAlign: 'center' }}>
-          <h2 className="font-display reveal">Сколько это <span>стоит</span></h2>
-          <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>Разовое создание сайта и ежемесячное сопровождение в течение сезона.</p>
-          <div className="price-grid-2" style={{ marginTop: 44, textAlign: 'left' }}>
-            <div className="price-card glass hot reveal">
-              <span className="price-badge">Начать здесь</span>
-              <p className="price-name">Создание сайта</p>
-              <p className="price-val text-ice">9 900 ₽</p>
-              <p className="price-per">разовый платёж</p>
-              <ul className="price-list">
-                <li>Персональный сайт за 3 дня</li>
-                <li>Фото, анкета, статистика сезона</li>
-                <li>Встраивание видео и трансляций</li>
-                <li>Сбор уже существующих ссылок</li>
-                <li>+ 1 месяц сопровождения</li>
-              </ul>
-              <button className="btn btn-solid" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
+      {/* photos */}
+      {!player.isDemo && ((season?.photos?.length ?? 0) > 0 || (player.cloudLinks?.length ?? 0) > 0) && (
+        <>
+          <div className="ice-line" />
+          <section id="photos">
+            <div className="wrap">
+              <h2 className="font-display reveal">Фото <span>игрока</span></h2>
+              <p className="lead reveal">Важные кадры сезона собираются здесь — чтобы не потерять их в мессенджерах и почте. Не более 10 фотографий за сезон.</p>
+              {(season?.photos?.length ?? 0) > 0 && (
+                <div className="photo-grid">
+                  {season!.photos!.map((ph) => (
+                    <figure key={ph.id} className="photo-item glass reveal">
+                      <img src={ph.url} alt={ph.caption || 'Фото игрока'} loading="lazy" />
+                      {ph.caption && <figcaption>{ph.caption}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              )}
+              {(player.cloudLinks?.length ?? 0) > 0 && (
+                <div className="cloud-links reveal">
+                  <p style={{ fontWeight: 600, marginBottom: 12 }}>Все фото и видео — в облачных архивах семьи:</p>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {player.cloudLinks!.map((l, i) => (
+                      <a key={i} className="btn btn-ghost" href={l.url} target="_blank" rel="noopener" style={{ fontSize: 14, padding: '10px 20px' }}>{l.label || 'Открыть архив'} ↗</a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="price-card glass reveal">
-              <p className="price-name">Поддержка в сезоне</p>
-              <p className="price-val text-ice">990 ₽ <span style={{ fontSize: 16, color: 'var(--ice)' }}>/ мес</span></p>
-              <p className="price-per">или 10 000 ₽ / год · отмена в любой момент</p>
-              <ul className="price-list">
-                <li>Собираем все ссылки на игры и трансляции</li>
-                <li>Обновляем статистику и регалии</li>
-                <li>Ничего не потеряется — всё в одном месте</li>
-                <li>Таймкоды голов и передач к каждому матчу по комментариям ведущего</li>
-                <li>Резюме по игре игрока, если ведущий про него говорил в трансляции</li>
-              </ul>
-              <button className="btn btn-ghost" style={{ width: '100%', textAlign: 'center' }} onClick={() => { setModal(true); setSent(false); }}>Оформить поддержку</button>
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        </>
+      )}
 
       {/* footer */}
+      {showUpgrade && !player.isDemo && (
+        <>
+          <div className="ice-line" />
+          <section>
+            <div className="wrap">
+              <div className="upsell big glass reveal">
+                <h2 className="font-display" style={{ fontSize: 'clamp(22px, 4vw, 34px)', marginBottom: 14 }}>Хотите такую же <span>для своего игрока</span>?</h2>
+                <p>Статистика сезона и каждого матча, разборы ИИ, фотоальбом и семейный доступ — всё это есть в платном тарифе SportCV.</p>
+                <p className="upsell-price">Создание сайта 7 490 ₽ · сопровождение 990 ₽/мес</p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 18 }}>
+                  <a className="btn btn-ghost" href="mailto:ask@sportcv.ru?subject=%D0%A5%D0%BE%D1%87%D1%83%20%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%87%D0%BA%D1%83%20%D0%B8%D0%B3%D1%80%D0%BE%D0%BA%D0%B0">Написать нам</a>
+                  <a className="btn btn-ghost" href="/p/arustamov" target="_blank" rel="noopener">Смотреть пример</a>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
       <footer>
         <div className="wrap">
           <div>
             <p className="font-display"><span style={{ color: 'var(--bright)' }}>#</span>{player.number} {player.name}</p>
-            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Связаться с семьёй: <a href={`mailto:${player.email}`}>{player.email}</a></p>
+            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Связаться с командой Sportcv.ru: <a href="mailto:ask@sportcv.ru">ask@sportcv.ru</a></p>
+            {player.email && (
+              <button className="btn btn-ghost" style={{ marginTop: 14, display: 'inline-block', fontSize: 14, padding: '10px 22px' }}
+                onClick={async () => {
+                  try { await navigator.clipboard.writeText(player.email!); alert('Email скопирован: ' + player.email); }
+                  catch { prompt('Email игрока:', player.email!); }
+                }}>Написать игроку</button>
+            )}
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <img src={qrImg} alt="QR-код для связи" width={132} height={132}
-              style={{ borderRadius: 14, border: '1px solid rgba(140,180,231,.25)', background: '#fff', padding: 8, margin: '0 auto 10px' }} />
-            <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 12 }}>
-              Наведите камеру — откроется письмо нам на почту.<br />
-              После публикации сайта заменим QR на адрес сайта.
+          <div className="footer-qr">
+            <div className="footer-qr-row">
+              <a href={`https://sportcv.ru/p/${slug}`} title="Открыть страницу игрока">
+                <img src={`/api/player-qr?slug=${slug}`} alt="QR-код на страницу игрока" width={132} height={132}
+                  style={{ borderRadius: 14, border: '1px solid rgba(140,180,231,.25)', background: '#fff', padding: 8 }} />
+              </a>
+              <button className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }}
+                onClick={() => {
+                  const w = window.open('', '_blank', 'width=420,height=560');
+                  if (!w) return;
+                  w.document.write(`<html><head><title>QR — ${player.name}</title><style>body{font-family:sans-serif;text-align:center;padding:40px}img{width:280px}p{color:#444;font-size:14px}</style></head><body><img src="/api/player-qr?slug=${slug}" /><p>${player.name} — sportcv.ru/p/${slug}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+                  w.document.close();
+                }}>Распечатать</button>
+              <a className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }}
+                href={`/api/player-qr?slug=${slug}`} download={`qr-${slug}.png`}
+                title="Скачать QR-код картинкой">Сохранить</a>
+            </div>
+            <p className="footer-qr-note">
+              Распечатайте и приклейте на клюшку, бутылку или шлем — персональный QR-код игрока.
             </p>
             <button className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }} onClick={share}>Поделиться ссылкой</button>
           </div>
         </div>
+        <p style={{ textAlign: 'center', marginTop: 36, fontSize: 12, color: 'rgba(140,180,231,.5)' }}>© 2026 Sportcv.ru — спортивное резюме юного игрока. <a href="/privacy" style={{ color: 'inherit' }}>Политика конфиденциальности</a></p>
       </footer>
 
-      {/* order modal */}
-      {modal && (
-        <div className="modal open" role="dialog" aria-modal="true">
-          <div className="modal-bg" onClick={() => setModal(false)} />
-          <div className="modal-box">
-            <button className="modal-close" aria-label="Закрыть" onClick={() => setModal(false)}>×</button>
-            {!sent ? (
-              <div>
-                <h3 className="font-display">Заявка на сайт</h3>
-                <p className="sub">Оставьте контакты — напишем вам в течение дня и обсудим детали.</p>
-                <form onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
-                  <div className="field"><label>Ваше имя</label><input required placeholder="Например, Анна" /></div>
-                  <div className="field"><label>Телефон или Telegram</label><input required placeholder="+7 ___ ___-__-__ или @nickname" /></div>
-                  <div className="field"><label>Клуб и год рождения ребёнка</label><input placeholder='ХК «Центр», 2013 г.р.' /></div>
-                  <label className="consent">
-                    <input type="checkbox" required />
-                    <span>Я — родитель (законный представитель) ребёнка и соглашаюсь на обработку и публикацию его персональных данных (имя, фото, статистика) в соответствии со ст. 9 ФЗ-152 «О персональных данных»</span>
-                  </label>
-                  <button type="submit" className="btn btn-solid" style={{ width: '100%' }}>Отправить заявку</button>
-                </form>
-              </div>
-            ) : (
-              <div className="form-ok" style={{ display: 'block' }}>
-                <p className="big">🏒</p>
-                <h3 className="font-display" style={{ marginBottom: 8 }}>Заявка принята!</h3>
-                <p style={{ color: 'var(--ice)' }}>Свяжемся с вами в ближайшее время.</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -17,6 +17,58 @@ app.use("/api/trpc/*", async (c) => {
     createContext,
   });
 });
+
+// Photo upload (admin): POST /api/upload-photo?token=...&slug=... (body = image bytes)
+app.post("/api/upload-photo", async (c) => {
+  const token = c.req.query("token") ?? "";
+  if (token !== env.adminToken) return c.json({ error: "Неверный токен" }, 401);
+  const slug = (c.req.query("slug") ?? "").replace(/[^a-z0-9-]/g, "");
+  if (!slug) return c.json({ error: "Нужен адрес страницы (slug)" }, 400);
+  const ct = c.req.header("content-type") ?? "";
+  const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+  if (!ct.startsWith("image/")) return c.json({ error: "Нужен файл изображения" }, 400);
+  const buf = Buffer.from(await c.req.arrayBuffer());
+  if (buf.length > 15 * 1024 * 1024) return c.json({ error: "Файл больше 15 МБ" }, 400);
+  const fs = await import("fs");
+  const path = await import("path");
+  const dir = path.resolve("./dist/public/uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `${slug}-${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(dir, name), buf);
+  return c.json({ url: `/uploads/${name}` });
+});
+
+// Public demo photo upload: POST /api/upload-demo-photo (body = image bytes)
+// Без токена: только jpg/png/webp, ≤10 МБ, имя файла случайное.
+app.post("/api/upload-demo-photo", async (c) => {
+  const ct = c.req.header("content-type") ?? "";
+  if (!ct.startsWith("image/")) return c.json({ error: "Нужен файл изображения (jpg/png/webp)" }, 400);
+  const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+  const buf = Buffer.from(await c.req.arrayBuffer());
+  if (buf.length < 2000) return c.json({ error: "Файл слишком маленький — похоже, это не фото" }, 400);
+  if (buf.length > 10 * 1024 * 1024) return c.json({ error: "Файл больше 10 МБ" }, 400);
+  const { randomBytes } = await import("crypto");
+  const fs = await import("fs");
+  const path = await import("path");
+  const dir = path.resolve("./dist/public/uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `demo-${randomBytes(8).toString("hex")}.${ext}`;
+  fs.writeFileSync(path.join(dir, name), buf);
+  return c.json({ url: `/uploads/${name}` });
+});
+
+// Player QR: /api/player-qr?slug=... -> PNG with link to player page (public, generated on the fly)
+app.get("/api/player-qr", async (c) => {
+  const slug = (c.req.query("slug") ?? "").replace(/[^a-z0-9-]/g, "");
+  if (!slug) return c.json({ error: "no slug" }, 400);
+  const url = `https://sportcv.ru/p/${slug}`;
+  const qrcode = await import("qrcode");
+  const buf = await qrcode.toBuffer(url, { width: 530, margin: 2 });
+  c.header("Content-Type", "image/png");
+  c.header("Cache-Control", "public, max-age=86400");
+  return c.body(new Uint8Array(buf));
+});
+
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 export default app;

@@ -2,12 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
-import qrImg from '../assets/qr.png';
+import qrImg from '../assets/qr-ask.png';
 
 export default function Home() {
   const [scrolled, setScrolled] = useState(false);
-  const [modal, setModal] = useState(false);
-  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -34,7 +32,7 @@ export default function Home() {
             <a href="#how">Как это работает</a>
             <a href="#pricing">Тарифы</a>
           </nav>
-          <button className="btn btn-solid" style={{ padding: '10px 22px', fontSize: 14 }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
+          <a className="btn btn-solid" style={{ padding: '10px 22px', fontSize: 14 }} href="mailto:ask@sportcv.ru?subject=Заказ%20сайта%20для%20игрока">Заказать сайт</a>
         </div>
       </header>
 
@@ -42,14 +40,15 @@ export default function Home() {
       <section className="hero" id="top">
         <img className="hero-bg" src={heroImg} alt="Хоккейная арена" />
         <div className="wrap">
-          <p className="tag reveal">Персональные сайты для юных спортсменов</p>
+          <p className="tag reveal">Персональные сайты для юных спортсменов всех видов спорта</p>
           <h1 className="font-display reveal" style={{ fontSize: 'clamp(36px,6.5vw,72px)', lineHeight: 1.05, textTransform: 'uppercase', maxWidth: 800 }}>
             Спортивное <span style={{ color: 'var(--bright)' }}>резюме</span> вашего ребёнка
           </h1>
-          <p className="hero-sub reveal">Статистика, видео матчей и лучшие моменты — на одной странице. Одна ссылка для тренеров, селекционеров и родных.</p>
+          <p className="hero-sub reveal">Статистика, видео матчей и лучшие моменты — на одной странице. Одна ссылка для тренеров, селекционеров, ВУЗов и родных.</p>
           <div className="reveal" style={{ display: 'flex', gap: 14, marginTop: 32, flexWrap: 'wrap' }}>
-            <Link to="/p/daniel-a" className="btn btn-solid">Смотреть пример сайта</Link>
+            <Link to="/p/arustamov" className="btn btn-solid">Смотреть пример сайта</Link>
             <a className="btn btn-ghost" href="#pricing">Тарифы</a>
+            <a className="btn btn-ghost" href="#demo" style={{ borderColor: 'rgba(77,159,255,.55)', color: '#bfe0ff' }}>Создать демо-страницу</a>
           </div>
         </div>
       </section>
@@ -62,13 +61,12 @@ export default function Home() {
           <p className="tag reveal">Живой пример</p>
           <h2 className="font-display reveal">Как выглядит сайт <span>игрока</span></h2>
           <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>
-            Анкета, статистика по сезонам (видно, как ребёнок растёт год к году), все трансляции и нарезки с таймкодами — смотреть можно прямо на сайте.
+            Анкета, достижения и регалии, статистика по сезонам (видно, как ребёнок растёт год к году), все трансляции и нарезки с таймкодами — смотреть можно прямо на сайте.
           </p>
           <div className="reveal" style={{ marginTop: 34 }}>
-            <Link to="/p/daniel-a" className="btn btn-solid" style={{ fontSize: 17, padding: '16px 36px' }}>
-              Открыть сайт-пример: вратарь, 2013 г.р. →
+            <Link to="/p/arustamov" className="btn btn-solid" style={{ fontSize: 17, padding: '16px 36px' }}>
+              Смотреть пример карточки вратаря
             </Link>
-            <p style={{ color: 'var(--ice)', fontSize: 13, marginTop: 14 }}>sportcv.ru/p/daniel-a — у каждого ребёнка свой адрес</p>
           </div>
         </div>
       </section>
@@ -83,7 +81,7 @@ export default function Home() {
           <div className="steps-grid" style={{ marginTop: 44 }}>
             {[
               ['01', 'Присылаете материалы', 'Фото, ссылки на трансляции, результаты матчей — как удобно: в WhatsApp или Telegram.'],
-              ['02', 'Мы собираем сайт', 'Анкета, статистика, видео и нарезки лучших моментов — всё в одном месте, без переходов по ссылкам.'],
+              ['02', 'Мы собираем сайт', 'Анкета, достижения, статистика, видео и таймкоды матчей — всё в одном месте, без переходов по ссылкам.'],
               ['03', 'Делитесь одной ссылкой', 'Отправляете тренерам, селекционерам и родным. После каждого матча мы обновляем сайт сами.'],
             ].map(([n, t, d]) => (
               <div key={n} className="step glass reveal">
@@ -102,35 +100,48 @@ export default function Home() {
       <section id="pricing">
         <div className="wrap" style={{ textAlign: 'center' }}>
           <h2 className="font-display reveal">Сколько это <span>стоит</span></h2>
-          <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>Разовое создание сайта и ежемесячное сопровождение в течение сезона.</p>
+          <p className="lead reveal" style={{ marginLeft: 'auto', marginRight: 'auto' }}>Два платежа: один — за создание сайта, второй — за то, что он живой весь сезон.</p>
           <div className="price-grid-2" style={{ marginTop: 44, textAlign: 'left' }}>
             <div className="price-card glass hot reveal">
               <span className="price-badge">Начать здесь</span>
               <p className="price-name">Создание сайта</p>
-              <p className="price-val text-ice">9 900 ₽</p>
+              <p className="price-val text-ice">7 490 ₽</p>
               <p className="price-per">разовый платёж</p>
+              <p className="price-note">Что получаете сразу и навсегда:</p>
               <ul className="price-list">
-                <li>Персональный сайт за 3 дня</li>
-                <li>Фото, анкета, статистика сезона</li>
-                <li>Встраивание видео и трансляций</li>
-                <li>Сбор уже существующих ссылок</li>
-                <li>+ 1 месяц сопровождения</li>
+                <li>Персональная страница sportcv.ru/p/имя — готова за 3 дня</li>
+                <li>Анкета: амплуа, номер, клуб, дата рождения, хват</li>
+                <li>Фото игрока и обложка страницы</li>
+                <li>Все видео матчей из VK/YouTube — соберём существующие ссылки</li>
+                <li>Статистика сезона и достижения на стартовую дату</li>
+                <li>Семейная ссылка — добавляйте видео сами, бесплатно</li>
+                <li>QR-код на страницу — для клюшки, шлема, раздевалки</li>
+                <li>+ первый месяц поддержки в подарок</li>
               </ul>
-              <button className="btn btn-solid" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Заказать сайт</button>
+              <a className="btn btn-solid" style={{ width: '100%', textAlign: 'center', display: 'block' }} href="mailto:ask@sportcv.ru?subject=Заказ%20сайта%20для%20игрока">Заказать сайт</a>
             </div>
             <div className="price-card glass reveal">
               <p className="price-name">Поддержка в сезоне</p>
               <p className="price-val text-ice">990 ₽ <span style={{ fontSize: 16, color: 'var(--ice)' }}>/ мес</span></p>
               <p className="price-per">или 10 000 ₽ / год · отмена в любой момент</p>
+              <p className="price-note">Что мы делаем каждый месяц, пока идёт сезон:</p>
               <ul className="price-list">
-                <li>Собираем все ссылки на игры и трансляции</li>
-                <li>Обновляем статистику и регалии</li>
-                <li>Ничего не потеряется — всё в одном месте</li>
-                <li>Таймкоды голов и передач к каждому матчу по комментариям ведущего</li>
-                <li>Резюме по игре игрока, если ведущий про него говорил в трансляции</li>
+                <li>После каждого матча добавляем видео и статистику игры: броски, голы, % отражённых</li>
+                <li>Таймкоды лучших моментов под каждое видео</li>
+                <li>Разбор ИИ по трансляции: как играл ваш игрок, по словам комментатора</li>
+                <li>Обновляем статистику сезона и достижения</li>
+                <li>Страница всегда актуальна — ссылку можно отправлять селекционеру в любой день</li>
+                <li>Отмена в любой момент, без объяснений</li>
               </ul>
-              <button className="btn btn-ghost" style={{ width: '100%' }} onClick={() => { setModal(true); setSent(false); }}>Оформить поддержку</button>
+              <a className="btn btn-ghost" style={{ width: '100%', textAlign: 'center', display: 'block' }} href="mailto:ask@sportcv.ru?subject=Заказ%20сайта%20для%20игрока">Оформить поддержку</a>
             </div>
+          </div>
+          <div className="demo-cta glass reveal" id="demo" style={{ scrollMarginTop: 80 }} style={{ marginTop: 26, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', borderRadius: 20, padding: '22px 26px', textAlign: 'left' }}>
+            <div>
+              <p style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Не уверены? Попробуйте бесплатно</p>
+              <p style={{ color: 'var(--ice)', fontSize: 14, maxWidth: 560 }}>Пробная страница игрока: фото, анкета и видео матча — появится сразу после заполнения. 30 дней бесплатно, без карты.</p>
+            </div>
+            <a className="btn btn-ghost" href="/demo" style={{ whiteSpace: 'nowrap' }}>Создать пробную →</a>
           </div>
         </div>
       </section>
@@ -140,7 +151,7 @@ export default function Home() {
         <div className="wrap">
           <div>
             <p className="font-display">SPORT<span style={{ color: 'var(--bright)' }}>CV</span></p>
-            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Вопросы и заказ: <a href="mailto:ask@sportcv.ru">ask@sportcv.ru</a></p>
+            <p style={{ color: 'var(--ice)', marginTop: 8 }}>Вопросы, предложения и заказ: <a href="mailto:ask@sportcv.ru">ask@sportcv.ru</a></p>
           </div>
           <div style={{ textAlign: 'center' }}>
             <img src={qrImg} alt="QR-код для связи" width={132} height={132}
@@ -150,39 +161,9 @@ export default function Home() {
             </p>
           </div>
         </div>
+        <p style={{ textAlign: 'center', marginTop: 36, fontSize: 12, color: 'rgba(140,180,231,.5)' }}>© 2026 Sportcv.ru — спортивное резюме юного игрока. <a href="/privacy" style={{ color: 'inherit' }}>Политика конфиденциальности</a></p>
       </footer>
 
-      {/* order modal */}
-      {modal && (
-        <div className="modal open" role="dialog" aria-modal="true">
-          <div className="modal-bg" onClick={() => setModal(false)} />
-          <div className="modal-box">
-            <button className="modal-close" aria-label="Закрыть" onClick={() => setModal(false)}>×</button>
-            {!sent ? (
-              <div>
-                <h3 className="font-display">Заявка на сайт</h3>
-                <p className="sub">Оставьте контакты — напишем вам в течение дня и обсудим детали.</p>
-                <form onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
-                  <div className="field"><label>Ваше имя</label><input required placeholder="Например, Анна" /></div>
-                  <div className="field"><label>Телефон или Telegram</label><input required placeholder="+7 ___ ___-__-__ или @nickname" /></div>
-                  <div className="field"><label>Клуб и год рождения ребёнка</label><input placeholder='ХК «Центр», 2013 г.р.' /></div>
-                  <label className="consent">
-                    <input type="checkbox" required />
-                    <span>Я — родитель (законный представитель) ребёнка и соглашаюсь на обработку и публикацию его персональных данных (имя, фото, статистика) в соответствии со ст. 9 ФЗ-152 «О персональных данных»</span>
-                  </label>
-                  <button type="submit" className="btn btn-solid" style={{ width: '100%' }}>Отправить заявку</button>
-                </form>
-              </div>
-            ) : (
-              <div className="form-ok" style={{ display: 'block' }}>
-                <p className="big">🏒</p>
-                <h3 className="font-display" style={{ marginBottom: 8 }}>Заявка принята!</h3>
-                <p style={{ color: 'var(--ice)' }}>Свяжемся с вами в ближайшее время.</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
