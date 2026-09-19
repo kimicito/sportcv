@@ -86,6 +86,27 @@ async function recomputeGoalieSeason(seasonId: number) {
   }
 }
 
+// Полевой игрок: пересчитывает сезонные показатели из поматчевой статистики (голы/передачи от семьи)
+async function recomputeFieldSeason(seasonId: number) {
+  const db = getDb();
+  const vids = await db.select().from(videos).where(eq(videos.seasonId, seasonId));
+  const withStats = vids.filter((v) => v.matchShots != null || v.matchGoals != null);
+  if (!withStats.length) return;
+  const games = withStats.length;
+  const scored = withStats.reduce((a, v) => a + (v.matchShots ?? 0), 0);
+  const assists = withStats.reduce((a, v) => a + (v.matchGoals ?? 0), 0);
+  const points = scored + assists;
+  const want: [string, number][] = [["Игры", games], ["Голы", scored], ["Передачи", assists], ["Очки", points]];
+  const existing = await db.select().from(stats).where(eq(stats.seasonId, seasonId));
+  let order = 0;
+  for (const [label, value] of want) {
+    const row = existing.find((r) => r.label === label);
+    if (row) await db.update(stats).set({ value }).where(eq(stats.id, row.id));
+    else await db.insert(stats).values({ seasonId, label, value, sortOrder: order });
+    order++;
+  }
+}
+
 const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || "ask@sportcv.ru";
 
 export const portfolioRouter = createRouter({
@@ -104,7 +125,8 @@ export const portfolioRouter = createRouter({
       return portfolioPayload(player.id);
     }),
 
-  // Admin: список всех детей
+
+// Admin: список всех детей
   listPlayers: publicQuery
     .input(z.object({ token: z.string() }))
     .query(async ({ input }) => {
@@ -389,7 +411,7 @@ export const portfolioRouter = createRouter({
       const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
       if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна. Попросите у организатора новую.");
       const seasonRows = await db.select().from(seasons).where(eq(seasons.playerId, player.id)).orderBy(asc(seasons.sortOrder));
-      return { name: player.name, seasons: seasonRows.map((s) => ({ id: s.id, label: s.label })) };
+      return { name: player.name, isDemo: player.isDemo, positionType: player.positionType, seasons: seasonRows.map((s) => ({ id: s.id, label: s.label })) };
     }),
 
   // Family: добавить ссылку на видео
@@ -400,6 +422,12 @@ export const portfolioRouter = createRouter({
       seasonId: z.number(),
       url: z.string().min(5),
       title: z.string().min(1).max(255),
+      // Поматчевая статистика от семьи (необязательна; только платные страницы)
+      matchShots: z.number().int().min(0).max(500).optional(),
+      matchGoals: z.number().int().min(0).max(500).optional(),
+      matchTimePct: z.number().int().min(0).max(100).optional(),
+      matchScored: z.number().int().min(0).max(50).optional(),
+      matchAssists: z.number().int().min(0).max(50).optional(),
     }))
     .mutation(async ({ input }) => {
       const db = getDb();
@@ -409,6 +437,12 @@ export const portfolioRouter = createRouter({
       if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна. Попросите у организатора новую.");
       const season = (await db.select().from(seasons).where(eq(seasons.id, input.seasonId)))[0];
       if (!season || season.playerId !== player.id) throw new Error("Сезон не найден");
+      // Статистику от семьи принимаем только на платных страницах
+      const famStats = player.isDemo ? {} : {
+        matchShots: player.positionType === "goalie" ? (input.matchShots ?? null) : (input.matchScored ?? null),
+        matchGoals: player.positionType === "goalie" ? (input.matchGoals ?? null) : (input.matchAssists ?? null),
+        matchTimePct: player.positionType === "goalie" ? (input.matchTimePct ?? null) : null,
+      };
       // Разбор ссылки
       let provider: "vk" | "yt";
       let externalId: string;
@@ -433,11 +467,21 @@ export const portfolioRouter = createRouter({
         sub: "добавлено игроком",
         isHighlight: false,
         sortOrder: existing.length,
+        ...famStats,
       }).$returningId();
+      if (Object.keys(famStats).length) {
+        if (player.positionType === "goalie") await recomputeGoalieSeason(input.seasonId);
+        else await recomputeFieldSeason(input.seasonId);
+      }
+      const statsNote = Object.keys(famStats).length
+        ? (player.positionType === "goalie"
+            ? `\nСтатистика матча (вратарь): броски ${input.matchShots ?? "—"}, пропущено ${input.matchGoals ?? "—"}, время ${input.matchTimePct ?? "—"}%`
+            : `\nСтатистика матча: голы ${input.matchScored ?? "—"}, передачи ${input.matchAssists ?? "—"}`)
+        : "";
       await sendMail(
         NOTIFY_EMAIL,
         `Новое видео: ${player.name}`,
-        `Семья игрока ${player.name} (${input.slug}) добавила видео:\n${input.title}\n${input.url}\nСезон: ${season.label}\nКарточка: https://sportcv.ru/p/${input.slug}\nАдминка: https://sportcv.ru/admin`
+        `Семья игрока ${player.name} (${input.slug}) добавила видео:\n${input.title}\n${input.url}\nСезон: ${season.label}${statsNote}\nКарточка: https://sportcv.ru/p/${input.slug}\nАдминка: https://sportcv.ru/admin`
       );
       return { id };
     }),
