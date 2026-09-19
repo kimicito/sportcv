@@ -172,6 +172,32 @@ export const intakeRouter = createRouter({
       return { slug, url: `https://sportcv.ru/p/${slug}`, editUrl };
     }),
 
+  // Публичное восстановление ссылок: семья вводит email — получает ссылки на почту
+  recoverDemoLinks: publicQuery
+    .input(z.object({ email: z.string().min(3, "Укажите email") }))
+    .mutation(async ({ input }) => {
+      const email = input.email.trim().toLowerCase();
+      if (!email.includes("@")) throw new Error("Укажите корректный email");
+      const db = getDb();
+      const found = await db.select().from(players).where(eq(players.email, email));
+      if (!found.length) {
+        // Не раскрываем, есть ли такой email — отвечаем одинаково
+        return { ok: true };
+      }
+      const lines = ["Здравствуйте!", "", "Ваши страницы на Sportcv.ru:", ""];
+      for (const p of found) {
+        lines.push(`${p.name}: https://sportcv.ru/p/${p.slug}`);
+        if (p.isDemo) {
+          const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, p.id)))[0];
+          if (tok) lines.push(`Ссылка для добавления видео: https://sportcv.ru/edit/${p.slug}?key=${tok.token}`);
+        }
+        lines.push("");
+      }
+      lines.push("Ссылку для добавления видео сохраните — по ней вы сможете сами добавлять матчи и нарезки.", "", "Команда Sportcv.ru");
+      await sendMail(email, "Ваши ссылки Sportcv.ru", lines.join("\n"));
+      return { ok: true };
+    }),
+
   // Admin: конвертировать демо в платную (или наоборот)
   setDemo: publicQuery
     .input(z.object({ token: z.string(), playerId: z.number(), isDemo: z.boolean() }))

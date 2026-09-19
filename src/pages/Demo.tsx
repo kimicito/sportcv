@@ -5,6 +5,14 @@ import { trpc } from '@/providers/trpc';
 /* Пробная (бесплатная) страница: минимум полей, карточка создаётся сразу */
 export default function Demo() {
   const submit = trpc.intake.submitDemo.useMutation();
+  const recover = trpc.intake.recoverDemoLinks.useMutation({
+    onSuccess: () => setRecovered(true),
+    onError: (e) => setRecoverErr(e.message),
+  });
+  const [recoverEmail, setRecoverEmail] = useState('');
+  const [recovered, setRecovered] = useState(false);
+  const [recoverErr, setRecoverErr] = useState('');
+  const [showRecover, setShowRecover] = useState(false);
   const [f, setF] = useState({
     name: '', positionType: 'goalie' as 'goalie' | 'field',
     born: '', club: '', email: '', photoUrl: '', videoUrl: '', videoTitle: '',
@@ -145,6 +153,31 @@ export default function Demo() {
             <p style={{ color: 'rgba(140,180,231,.6)', fontSize: 12, marginTop: 14 }}>
               Пробная страница действует 30 дней. Удалить страницу можно в любой момент — напишите на ask@sportcv.ru.
             </p>
+
+            <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(140,180,231,.15)' }}>
+              {!showRecover ? (
+                <button style={{ background: 'none', border: 'none', color: 'var(--bright)', fontSize: 13, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+                  onClick={() => setShowRecover(true)}>
+                  Уже создавали страницу? Восстановить ссылки
+                </button>
+              ) : recovered ? (
+                <p style={{ color: '#3fbf6f', fontSize: 14 }}>Если страница была создана с этой почты — ссылки уже отправлены. Проверьте входящие (и папку «Спам»).</p>
+              ) : (
+                <>
+                  <p style={{ fontSize: 13, color: 'var(--ice)', marginBottom: 8 }}>Потеряли ссылку на страницу или ссылку для добавления видео? Введите email, который указывали при создании, — пришлём обе ссылки.</p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input className="admin-input" style={{ flex: 1 }} type="email" placeholder="family@example.com"
+                      value={recoverEmail} onChange={(e) => setRecoverEmail(e.target.value)} />
+                    <button className="btn btn-ghost" style={{ padding: '10px 18px', fontSize: 13, whiteSpace: 'nowrap' }}
+                      disabled={recover.isPending}
+                      onClick={() => { setRecoverErr(''); recover.mutate({ email: recoverEmail.trim() }); }}>
+                      {recover.isPending ? 'Отправляем…' : 'Прислать'}
+                    </button>
+                  </div>
+                  {recoverErr && <p style={{ color: '#ff9060', fontSize: 13, marginTop: 8 }}>{recoverErr}</p>}
+                </>
+              )}
+            </div>
           </>
         )}
       </div>

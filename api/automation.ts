@@ -149,6 +149,10 @@ async function runDigest() {
   for (const p of newDemo) lines.push(`  + ${p.name} — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : ""}`);
   lines.push("");
   lines.push(`Активных демо сейчас: ${activeDemo.length}`);
+  for (const p of activeDemo) {
+    const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, p.id)))[0];
+    lines.push(`  · ${p.name} — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : " (email не указан)"}${tok ? ` — ссылка для видео: https://sportcv.ru/edit/${p.slug}?key=${tok.token}` : ""}`);
+  }
   if (expiring.length) {
     lines.push("", `Истекает в ближайшие 5 дней (${expiring.length}) — стоит написать лично:`);
     for (const p of expiring) {
