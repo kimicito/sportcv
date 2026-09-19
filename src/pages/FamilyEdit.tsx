@@ -85,7 +85,7 @@ export default function FamilyEdit() {
               {addVideo.isPending ? 'Добавляем…' : 'Добавить видео'}
             </button>
             <p style={{ color: 'rgba(140,180,231,.6)', fontSize: 12, marginTop: 14 }}>
-              Таймкоды и разбор матча добавляет команда Sportcv.
+              В полной версии команда Sportcv добавляет таймкоды и разбор ИИ после каждого матча.
             </p>
           </>
         )}

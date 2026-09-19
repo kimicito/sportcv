@@ -34,8 +34,13 @@ async function portfolioPayload(playerId: number) {
     const videoRows = await db.select().from(videos).where(eq(videos.seasonId, s.id)).orderBy(asc(videos.sortOrder));
     const vids = [];
     for (const v of videoRows) {
-      const ts = await db.select().from(videoTimestamps).where(eq(videoTimestamps.videoId, v.id)).orderBy(asc(videoTimestamps.sortOrder));
-      vids.push({ ...v, times: ts });
+      // Демо-страницы: таймкоды, разбор ИИ и поматчевая статистика — только после оплаты
+      if (player.isDemo) {
+        vids.push({ ...v, summary: null, matchShots: null, matchGoals: null, matchSavePct: null, matchTimePct: null, times: [] });
+      } else {
+        const ts = await db.select().from(videoTimestamps).where(eq(videoTimestamps.videoId, v.id)).orderBy(asc(videoTimestamps.sortOrder));
+        vids.push({ ...v, times: ts });
+      }
     }
     const photoRows = await db.select().from(photos).where(eq(photos.seasonId, s.id)).orderBy(asc(photos.sortOrder));
     const achRows = await db.select().from(achievements).where(eq(achievements.seasonId, s.id)).orderBy(asc(achievements.sortOrder));
