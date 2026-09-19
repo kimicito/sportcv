@@ -602,13 +602,7 @@ export default function Portfolio() {
           <div>
             <p className="font-display"><span style={{ color: 'var(--bright)' }}>#</span>{player.number} {player.name}</p>
             <p style={{ color: 'var(--ice)', marginTop: 8 }}>Связаться с командой Sportcv.ru: <a href="mailto:ask@sportcv.ru">ask@sportcv.ru</a></p>
-            {player.email && (
-              <button className="btn btn-ghost" style={{ marginTop: 14, display: 'inline-block', fontSize: 14, padding: '10px 22px' }}
-                onClick={async () => {
-                  try { await navigator.clipboard.writeText(player.email!); alert('Email скопирован: ' + player.email); }
-                  catch { prompt('Email игрока:', player.email!); }
-                }}>Написать игроку</button>
-            )}
+
           </div>
           <div className="footer-qr">
             <div className="footer-qr-row">
