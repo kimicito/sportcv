@@ -81,6 +81,8 @@ async function recomputeGoalieSeason(seasonId: number) {
   }
 }
 
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || "ask@sportcv.ru";
+
 export const portfolioRouter = createRouter({
   // Public: full portfolio payload (by slug, или первый игрок)
   get: publicQuery
@@ -428,7 +430,7 @@ export const portfolioRouter = createRouter({
         sortOrder: existing.length,
       }).$returningId();
       await sendMail(
-        "ask@sportcv.ru",
+        NOTIFY_EMAIL,
         `Новое видео: ${player.name}`,
         `Семья игрока ${player.name} (${input.slug}) добавила видео:\n${input.title}\n${input.url}\nСезон: ${season.label}\nКарточка: https://sportcv.ru/p/${input.slug}\nАдминка: https://sportcv.ru/admin`
       );

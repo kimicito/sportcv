@@ -92,8 +92,10 @@ export async function createPlayerFromIntake(p: IntakePayload) {
 // локальные алиасы, чтобы не тянуть лишнего вверху
 import { stats as statsRows, achievements as achievementsRows } from "@db/schema";
 
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || "ask@sportcv.ru";
+
 export const intakeRouter = createRouter({
-  // Публичная отправка анкеты с /intake — падает на почту ask@sportcv.ru
+  // Публичная отправка анкеты с /intake — уведомление на NOTIFY_EMAIL
   submit: publicQuery
     .input(intakePayload)
     .mutation(async ({ input }) => {
@@ -112,7 +114,7 @@ export const intakeRouter = createRouter({
         input.achievements.length ? `Достижения: ${input.achievements.map((a) => a.title).join("; ")}` : "",
         input.comment ? `Комментарий: ${input.comment}` : "",
       ].filter(Boolean).join("\n");
-      await sendMail("ask@sportcv.ru", `Sportcv: анкета — ${input.name}`, lines);
+      await sendMail(NOTIFY_EMAIL, `Sportcv: анкета — ${input.name}`, lines);
       const db = getDb();
       await db.insert(intakeRequests).values({ payload: JSON.stringify(input) });
       return { ok: true };
@@ -163,7 +165,7 @@ export const intakeRouter = createRouter({
       await db.insert(playerTokens).values({ playerId, token: familyKey });
       const editUrl = `https://sportcv.ru/edit/${slug}?key=${familyKey}`;
 
-      await sendMail("ask@sportcv.ru", `Sportcv: ПРОБНАЯ страница — ${input.name}`,
+      await sendMail(NOTIFY_EMAIL, `Sportcv: ПРОБНАЯ страница — ${input.name}`,
         `Создана автоматически демо-карточка\nИгрок: ${input.name}\nСсылка: https://sportcv.ru/p/${slug}\nСемейная ссылка (загрузка видео): ${editUrl}\nEmail семьи: ${input.email || "-"}\nФото: ${input.photoUrl}\nВидео: ${input.videoUrl}`);
       return { slug, url: `https://sportcv.ru/p/${slug}`, editUrl };
     }),
