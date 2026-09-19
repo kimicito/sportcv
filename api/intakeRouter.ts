@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { eq, asc } from "drizzle-orm";
 import { statTemplate, defaultPositionLabel } from "@contracts/statTemplates";
 import { sendMail } from "./lib/mail";
+import { sendDemoWelcome } from "./automation";
 
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "hockey-admin-2026";
 
@@ -165,6 +166,7 @@ export const intakeRouter = createRouter({
       await db.insert(playerTokens).values({ playerId, token: familyKey });
       const editUrl = `https://sportcv.ru/edit/${slug}?key=${familyKey}`;
 
+      await sendDemoWelcome(playerId).catch((e) => console.error("[automation:welcome]", e));
       await sendMail(NOTIFY_EMAIL, `Sportcv: ПРОБНАЯ страница — ${input.name}`,
         `Создана автоматически демо-карточка\nИгрок: ${input.name}\nСсылка: https://sportcv.ru/p/${slug}\nСемейная ссылка (загрузка видео): ${editUrl}\nEmail семьи: ${input.email || "-"}\nФото: ${input.photoUrl}\nВидео: ${input.videoUrl}`);
       return { slug, url: `https://sportcv.ru/p/${slug}`, editUrl };

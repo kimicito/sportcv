@@ -90,12 +90,20 @@ export const playerTokens = mysqlTable("player_tokens", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const sentMails = mysqlTable("sent_mails", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  kind: varchar("kind", { length: 20 }).notNull(), // demo_welcome | demo_d3 | demo_d25 | digest
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export const intakeRequests = mysqlTable("intake_requests", {
   id: serial("id").primaryKey(),
   payload: text("payload").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export type SentMail = typeof sentMails.$inferSelect;
 export type Player = typeof players.$inferSelect;
 export type Season = typeof seasons.$inferSelect;
 export type Stat = typeof stats.$inferSelect;
