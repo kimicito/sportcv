@@ -12,7 +12,7 @@ export async function sendMail(to: string, subject: string, text: string) {
     const nodemailer = await import("nodemailer");
     const transport = nodemailer.createTransport(url);
     await transport.sendMail({
-      from: process.env.SMTP_FROM || "Sportcv.ru <ask@sportcv.ru>",
+      from: process.env.SMTP_FROM || "Sportcv.ru <supplychains@mail.ru>",
       to,
       subject,
       text,
