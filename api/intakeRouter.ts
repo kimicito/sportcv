@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "./middleware";
 import { getDb } from "./queries/connection";
-import { players, seasons, videos, intakeRequests } from "@db/schema";
+import { players, seasons, videos, intakeRequests, playerTokens } from "@db/schema";
+import { randomBytes } from "node:crypto";
 import { eq, asc } from "drizzle-orm";
 import { statTemplate, defaultPositionLabel } from "@contracts/statTemplates";
 import { sendMail } from "./lib/mail";
@@ -157,9 +158,14 @@ export const intakeRouter = createRouter({
       const db = getDb();
       await db.update(players).set({ isDemo: true }).where(eq(players.id, playerId));
 
+      // Семейный ключ: по нему семья добавляет новые видео на страницу
+      const familyKey = randomBytes(18).toString("hex");
+      await db.insert(playerTokens).values({ playerId, token: familyKey });
+      const editUrl = `https://sportcv.ru/edit/${slug}?key=${familyKey}`;
+
       await sendMail("ask@sportcv.ru", `Sportcv: ПРОБНАЯ страница — ${input.name}`,
-        `Создана автоматически демо-карточка\nИгрок: ${input.name}\nСсылка: https://sportcv.ru/p/${slug}\nEmail семьи: ${input.email || "-"}\nФото: ${input.photoUrl}\nВидео: ${input.videoUrl}`);
-      return { slug, url: `https://sportcv.ru/p/${slug}` };
+        `Создана автоматически демо-карточка\nИгрок: ${input.name}\nСсылка: https://sportcv.ru/p/${slug}\nСемейная ссылка (загрузка видео): ${editUrl}\nEmail семьи: ${input.email || "-"}\nФото: ${input.photoUrl}\nВидео: ${input.videoUrl}`);
+      return { slug, url: `https://sportcv.ru/p/${slug}`, editUrl };
     }),
 
   // Admin: конвертировать демо в платную (или наоборот)

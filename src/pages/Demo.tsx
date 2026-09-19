@@ -12,7 +12,7 @@ export default function Demo() {
   const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [photoName, setPhotoName] = useState('');
-  const [done, setDone] = useState<{ url: string } | null>(null);
+  const [done, setDone] = useState<{ url: string; editUrl?: string } | null>(null);
   const [err, setErr] = useState('');
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -45,7 +45,7 @@ export default function Demo() {
       born: f.born.trim(), club: f.club.trim(), email: f.email.trim(),
       photoUrl: f.photoUrl.trim(), videoUrl: f.videoUrl.trim(), videoTitle: f.videoTitle.trim(),
     }, {
-      onSuccess: (r) => setDone({ url: r.url }),
+      onSuccess: (r) => setDone({ url: r.url, editUrl: r.editUrl }),
       onError: (e) => setErr(e.message),
     });
   };
@@ -73,6 +73,18 @@ export default function Demo() {
               onClick={async () => { try { await navigator.clipboard.writeText(done.url); alert('Ссылка скопирована'); } catch { prompt('Скопируйте ссылку:', done.url); } }}>
               Скопировать ссылку
             </button>
+            {done.editUrl && (
+              <div style={{ marginTop: 18, padding: '14px 16px', borderRadius: 14, border: '1px solid rgba(77,159,255,.35)', background: 'rgba(77,159,255,.08)' }}>
+                <p style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>Ваша ссылка для добавления видео</p>
+                <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 10 }}>
+                  Сохраните её — по ней вы сможете сами добавлять новые матчи и нарезки на страницу в течение всего пробного периода. Посторонним не давайте.
+                </p>
+                <button className="btn btn-ghost" style={{ width: '100%', padding: '12px' }}
+                  onClick={async () => { try { await navigator.clipboard.writeText(done.editUrl!); alert('Ссылка для добавления видео скопирована'); } catch { prompt('Скопируйте ссылку:', done.editUrl); } }}>
+                  Скопировать ссылку для видео
+                </button>
+              </div>
+            )}
             <p style={{ color: 'rgba(140,180,231,.65)', fontSize: 12, marginTop: 16 }}>
               В полной версии: статистика сезона и матчей, таймкоды, разбор ИИ, QR-код — 7 490 ₽ + 990 ₽/мес. Напишите нам: ask@sportcv.ru
             </p>
