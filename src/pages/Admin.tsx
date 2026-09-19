@@ -26,6 +26,7 @@ export default function Admin() {
   });
 
   const updatePlayer = trpc.portfolio.updatePlayer.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); utils.portfolio.listPlayers.invalidate(); } });
+  const setDemo = trpc.intake.setDemo.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); utils.portfolio.listPlayers.invalidate(); } });
   const addPhoto = trpc.portfolio.addPhoto.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
   const deletePhoto = trpc.portfolio.deletePhoto.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
   const addAchievement = trpc.portfolio.addAchievement.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
@@ -152,12 +153,25 @@ export default function Admin() {
         {players.map((p) => (
           <div key={p.id} className="admin-row" style={slug === p.slug ? { borderColor: 'var(--bright)' } : undefined}>
             <div>
-              <b>{p.name}</b>
+              <b>{p.name}</b>{p.isDemo && <span style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px', borderRadius: 8, background: 'rgba(255,180,60,.15)', color: '#ffb43c', border: '1px solid rgba(255,180,60,.4)' }}>ДЕМО</span>}
               <small style={{ display: 'block', color: 'var(--ice)' }}>sportcv.ru/p/{p.slug} · {p.positionType === 'goalie' ? 'Вратарь' : 'Полевой игрок'}</small>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="admin-mini" onClick={() => selectChild(p.slug)}>Открыть</button>
               <a className="admin-mini" href={`/p/${p.slug}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Сайт ↗</a>
+              <button className="admin-mini"
+                style={p.isDemo ? { borderColor: '#3fbf6f', color: '#3fbf6f' } : { borderColor: 'rgba(255,120,80,.5)', color: '#ff9060' }}
+                onClick={() => {
+                  if (p.isDemo) {
+                    if (confirm(`Перевести ${p.name} в полную платную версию? Откроются статистика, таймкоды, разборы и QR-код.`))
+                      setDemo.mutate({ token, playerId: p.id, isDemo: false });
+                  } else {
+                    if (confirm(`Вернуть ${p.name} в демо-режим? Статистика, таймкоды, разборы и QR скроются.`))
+                      setDemo.mutate({ token, playerId: p.id, isDemo: true });
+                  }
+                }}>
+                {p.isDemo ? '→ Полная' : '→ Демо'}
+              </button>
             </div>
           </div>
         ))}
