@@ -375,7 +375,7 @@ export default function Portfolio() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'var(--navy)', color: 'var(--ice)', textAlign: 'center', padding: 24 }}>
         <p className="font-display" style={{ fontSize: 28 }}>Пробный период <span style={{ color: 'var(--bright)' }}>завершён</span></p>
-        <p style={{ fontSize: 15, opacity: .85, maxWidth: 440 }}>Страница сохранена и ждёт перехода на полную версию: статистика сезона и каждого матча, таймкоды, разборы ИИ, QR-код. Создание — 7 490 ₽, сопровождение — 990 ₽/мес.</p>
+        <p style={{ fontSize: 15, opacity: .85, maxWidth: 440 }}>Страница сохранена и ждёт перехода на полную версию: статистика сезона и каждого матча, таймкоды, разборы ИИ, QR-код. Создание — 4 950 ₽, сопровождение — 990 ₽/мес.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
           <a className="btn btn-solid" href="mailto:ask@sportcv.ru?subject=%D0%9F%D0%B5%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%B8%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BD%D1%83%D1%8E%20%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%83%20%D0%B2%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%83%D1%8E">Оформить полную версию</a>
           <a className="btn btn-ghost" href="/p/arustamov">Смотреть пример</a>
@@ -538,7 +538,7 @@ export default function Portfolio() {
             <div className="upsell glass reveal">
               <p style={{ fontWeight: 700, marginBottom: 8 }}>Это пробная версия страницы (бесплатно, 30 дней)</p>
               <p>В полной версии: статистика сезона и каждого матча, таймкоды лучших моментов, разбор ИИ по трансляции, фотоальбом и QR-код игрока.</p>
-              <p className="upsell-price" style={{ margin: '10px 0 6px' }}>Полная версия — 7 490 ₽ + 990 ₽/мес</p>
+              <p className="upsell-price" style={{ margin: '10px 0 6px' }}>Полная версия — 4 950 ₽ + 990 ₽/мес</p>
               <a href="/p/arustamov" target="_blank" rel="noopener">Смотреть полную версию →</a>
             </div>
           )}
@@ -587,7 +587,7 @@ export default function Portfolio() {
               <div className="upsell big glass reveal">
                 <h2 className="font-display" style={{ fontSize: 'clamp(22px, 4vw, 34px)', marginBottom: 14 }}>Хотите такую же <span>для своего игрока</span>?</h2>
                 <p>Статистика сезона и каждого матча, разборы ИИ, фотоальбом и семейный доступ — всё это есть в платном тарифе SportCV.</p>
-                <p className="upsell-price">Создание сайта 7 490 ₽ · сопровождение 990 ₽/мес</p>
+                <p className="upsell-price">Создание сайта 4 950 ₽ · сопровождение 990 ₽/мес</p>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 18 }}>
                   <a className="btn btn-ghost" href="mailto:ask@sportcv.ru?subject=%D0%A5%D0%BE%D1%87%D1%83%20%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%87%D0%BA%D1%83%20%D0%B8%D0%B3%D1%80%D0%BE%D0%BA%D0%B0">Написать нам</a>
                   <a className="btn btn-ghost" href="/p/arustamov" target="_blank" rel="noopener">Смотреть пример</a>

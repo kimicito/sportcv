@@ -112,7 +112,7 @@ export default function Home() {
             <div className="price-card glass hot reveal">
               <span className="price-badge">Начать здесь</span>
               <p className="price-name">Создание сайта</p>
-              <p className="price-val text-ice">7 490 ₽</p>
+              <p className="price-val text-ice">4 950 ₽</p>
               <p className="price-per">разовый платёж</p>
               <p className="price-note">Что получаете сразу и навсегда:</p>
               <ul className="price-list">
