@@ -153,27 +153,6 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="ice-line" />
-
-      {/* pro review */}
-      <section id="pro">
-        <div className="wrap">
-          <div className="glass reveal" style={{ borderRadius: 20, padding: '24px 26px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
-            <div style={{ maxWidth: 640 }}>
-              <p className="tag" style={{ marginBottom: 6 }}>Дополнительно</p>
-              <p style={{ fontWeight: 700, fontSize: 18, marginBottom: 6 }}>Разбор матча от профессионального тренера</p>
-              <p style={{ color: 'var(--ice)', fontSize: 14, lineHeight: 1.6 }}>
-                ИИ-разбор уже входит в поддержку. А если нужен взгляд живого специалиста — матч разберёт тренер по амплуа вашего игрока (вратарь, защитник или нападающий): видеоразбор 10–15 минут по таймкодам + план, что тренировать. Срок — 3 дня, сайт на SportCV не обязателен.
-              </p>
-            </div>
-            <div style={{ textAlign: 'center' }}>
-              <p style={{ fontSize: 26, fontWeight: 800, whiteSpace: 'nowrap' }}>2 490 ₽ <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--ice)' }}>/ матч</span></p>
-              <a className="btn btn-ghost" style={{ whiteSpace: 'nowrap', marginTop: 10, display: 'inline-block' }} href="mailto:ask@sportcv.ru?subject=Разбор%20матча%20профессионалом&body=Амплуа%20игрока:%0AСсылка%20на%20матч%20(VK/YouTube):%0AЧто%20важно%20разобрать:">Заказать разбор</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
 {/* footer */}
       <footer>
         <div className="wrap">
