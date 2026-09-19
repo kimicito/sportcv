@@ -272,7 +272,7 @@ export default function Admin() {
       )}
 
       {/* seasons */}
-      {slug && d?.player && (
+      {slug && d?.player && !d.player.isDemo && (
       <div className="admin-card glass">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <h2 className="font-display" style={{ fontSize: 20 }}>Сезоны и статистика</h2>
@@ -314,7 +314,7 @@ export default function Admin() {
               const auto = (label: string) =>
                 isGoalie
                   ? ['Игры', '% отраженных', '% времени на площадке', 'Минут на площадке'].includes(label)
-                  : label === 'Очки';
+                  : ['Игры', 'Голы', 'Передачи', 'Очки'].includes(label);
               return seasonForm.stats.map((st, i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                   <input className="admin-input" style={{ flex: 2 }} value={st.label} placeholder="Название"
@@ -327,9 +327,13 @@ export default function Admin() {
                 </div>
               ));
             })()}
-            {String(d?.player?.positionType ?? '') === 'goalie' && (
+            {String(d?.player?.positionType ?? '') === 'goalie' ? (
               <p style={{ color: 'var(--ice)', fontSize: 12, opacity: .75, margin: '4px 0 10px' }}>
                 Все показатели вратаря считаются автоматически из поматчевой статистики видео (броски в створ, голы, % времени на поле).
+              </p>
+            ) : (
+              <p style={{ color: 'var(--ice)', fontSize: 12, opacity: .75, margin: '4px 0 10px' }}>
+                Игры, голы, передачи и очки считаются автоматически из поматчевой статистики видео — вручную заполняется только статистика каждого матча.
               </p>
             )}
             <button className="admin-mini" onClick={() => setSeasonForm({ ...seasonForm, stats: [...seasonForm.stats, { label: '', value: 0, sortOrder: seasonForm.stats.length }] })}>+ Показатель</button>
@@ -379,7 +383,7 @@ export default function Admin() {
       )}
 
       {/* photos */}
-      {slug && d?.player && (
+      {slug && d?.player && !d.player.isDemo && (
       <div className="admin-card glass">
         <h2 className="font-display" style={{ fontSize: 20, marginBottom: 6 }}>Фото игрока (галерея)</h2>
         <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 16 }}>Не более 10 фотографий в сезоне. Фото появятся на странице игрока в разделе «Фото игрока».</p>
@@ -413,7 +417,7 @@ export default function Admin() {
       )}
 
       {/* achievements */}
-      {slug && d?.player && (
+      {slug && d?.player && !d.player.isDemo && (
       <div className="admin-card glass">
         <h2 className="font-display" style={{ fontSize: 20, marginBottom: 6 }}>Достижения игрока</h2>
         <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 16 }}>Медали, турниры, вызовы в сборные — показываются на странице игрока под статистикой, привязаны к сезону.</p>
@@ -472,8 +476,19 @@ export default function Admin() {
           </div>
         ))}
 
-        {videoForm && (
+        {videoForm && (() => {
+          const isDemoPlayer = !!d?.player?.isDemo;
+          const isGoalie = String(d?.player?.positionType ?? '') === 'goalie';
+          const matchFields = isGoalie
+            ? [['matchShots', 'Броски в створ'], ['matchGoals', 'Пропущено голов'], ['matchTimePct', '% времени на поле']] as const
+            : [['matchShots', 'Голы'], ['matchGoals', 'Передачи']] as const;
+          return (
           <div className="admin-form">
+            {isDemoPlayer && (
+              <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 12, maxWidth: 480 }}>
+                Пробная страница: здесь только ссылка на трансляцию и название. Таймкоды, разбор ИИ, статистика матча и нарезки появятся после перехода в полную версию.
+              </p>
+            )}
             <div className="admin-grid">
               <label className="admin-field"><span>Провайдер</span>
                 <select className="admin-input" value={videoForm.provider}
@@ -485,6 +500,7 @@ export default function Admin() {
                 <input className="admin-input" value={videoForm.externalId} onChange={(e) => setVideoForm({ ...videoForm, externalId: e.target.value })} placeholder="-226884990_456252388" /></label>
               <label className="admin-field"><span>Заголовок</span>
                 <input className="admin-input" value={videoForm.title} onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })} /></label>
+              {!isDemoPlayer && (<>
               <label className="admin-field"><span>Подпись</span>
                 <input className="admin-input" value={videoForm.sub} onChange={(e) => setVideoForm({ ...videoForm, sub: e.target.value })} /></label>
               <label className="admin-field"><span>Нарезка (лучшие моменты)</span>
@@ -493,19 +509,16 @@ export default function Admin() {
                   <option value="0">Нет</option>
                   <option value="1">Да</option>
                 </select></label>
+              </>)}
             </div>
+            {!isDemoPlayer && (<>
             <label className="admin-field" style={{ marginTop: 14 }}><span>Разбор матча (текст от ИИ — вставьте готовое резюме)</span>
               <textarea className="admin-input" rows={4} value={videoForm.summary}
                 onChange={(e) => setVideoForm({ ...videoForm, summary: e.target.value })}
                 placeholder="Например: Сыгранный матч против «Созвездия»: Даниэл отразил ключевые броски…" /></label>
             <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>Статистика матча (пустое поле — не показывается на странице):</p>
             <div className="admin-grid">
-              {([
-                ['matchShots', 'Броски в створ'],
-                ['matchGoals', 'Голы (пропущенные)'],
-                ['matchSavePct', '% отражённых'],
-                ['matchTimePct', '% времени на поле'],
-              ] as const).map(([key, label]) => (
+              {matchFields.map(([key, label]) => (
                 <label key={key} className="admin-field"><span>{label}</span>
                   <input className="admin-input" type="number" min={0}
                     value={videoForm[key] ?? ''}
@@ -527,6 +540,7 @@ export default function Admin() {
               </div>
             ))}
             <button className="admin-mini" onClick={() => setVideoForm({ ...videoForm, times: [...videoForm.times, { seconds: 0, label: '', sortOrder: videoForm.times.length }] })}>+ Таймкод</button>
+            </>)}
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
                 onClick={() => upsertVideo.mutate({ token, ...videoForm, times: videoForm.times.map((t, i) => ({ ...t, sortOrder: i })) }, { onSuccess: () => { setVideoForm(null); flash('Видео сохранено'); } })}>
@@ -535,7 +549,8 @@ export default function Admin() {
               <button className="btn btn-ghost" style={{ padding: '10px 22px' }} onClick={() => setVideoForm(null)}>Отмена</button>
             </div>
           </div>
-        )}
+          );
+        })()}
         <div style={{ position: 'sticky', bottom: 16, marginTop: 26, display: 'flex', justifyContent: 'center', zIndex: 5 }}>
           <button className="btn btn-solid" style={{ fontSize: 16, padding: '14px 42px', boxShadow: '0 8px 30px rgba(0,0,0,.45)' }} onClick={savePlayer} disabled={updatePlayer.isPending}>
             {updatePlayer.isPending ? 'Сохранение…' : 'Сохранить все изменения'}

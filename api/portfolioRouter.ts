@@ -13,6 +13,16 @@ function seasonYear(label: string): number {
   return m ? Number(m[1]) : 9999;
 }
 
+// Пересчёт сезона с учётом амплуа игрока (вратарь/полевой)
+async function recomputeSeason(seasonId: number) {
+  const db = getDb();
+  const season = (await db.select().from(seasons).where(eq(seasons.id, seasonId)))[0];
+  if (!season) return;
+  const player = (await db.select().from(players).where(eq(players.id, season.playerId)))[0];
+  if (player?.positionType === "goalie") await recomputeGoalieSeason(seasonId);
+  else await recomputeFieldSeason(seasonId);
+}
+
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "hockey-admin-2026";
 
 function checkAdmin(token: string) {
@@ -289,7 +299,7 @@ export const portfolioRouter = createRouter({
       for (const t of input.times) {
         await db.insert(videoTimestamps).values({ videoId, seconds: t.seconds, label: t.label, sortOrder: t.sortOrder });
       }
-      await recomputeGoalieSeason(input.seasonId);
+      await recomputeSeason(input.seasonId);
       return { id: videoId };
     }),
 
@@ -302,7 +312,7 @@ export const portfolioRouter = createRouter({
       const [vid] = await db.select().from(videos).where(eq(videos.id, input.id));
       await db.delete(videoTimestamps).where(eq(videoTimestamps.videoId, input.id));
       await db.delete(videos).where(eq(videos.id, input.id));
-      if (vid) await recomputeGoalieSeason(vid.seasonId);
+      if (vid) await recomputeSeason(vid.seasonId);
       return { ok: true };
     }),
 
