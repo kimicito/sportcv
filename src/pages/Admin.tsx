@@ -219,7 +219,7 @@ export default function Admin() {
         <div className="admin-card glass">
           <h2 className="font-display" style={{ fontSize: 20, marginBottom: 18 }}>Анкета игрока</h2>
           <div className="admin-grid">
-            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['email', 'Email семьи (публикуется на странице)'], ['championship', 'Чемпионат']] as const).map(([k, label]) => (
+            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['email', 'Email семьи (не публикуется — только для уведомлений, можно не заполнять)'], ['championship', 'Чемпионат']] as const).map(([k, label]) => (
               <label key={k} className="admin-field">
                 <span>{label}</span>
                 <input className="admin-input" value={String(pf[k] ?? '')}

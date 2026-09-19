@@ -80,7 +80,7 @@ export default function Intake() {
             </div>
             {field('Клуб', 'club', 'ХК «Центр»')}
             {field('Чемпионат', 'championship', 'Первенство Москвы, 2013 г.р.')}
-            {field('Email семьи (не публикуется открыто)', 'email', 'family@example.com')}
+            {field('Email семьи (необязательно — пришлём уведомление, если кто-то захочет связаться)', 'email', 'family@example.com')}
             {field('Ссылка на фото игрока', 'photoUrl', 'https://… (облако, любой прямой адрес)')}
             <label style={{ display: 'block', marginBottom: 14 }}>
               <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Облачные архивы с фото/видео (по одному на строку: «Название | ссылка»)</span>
