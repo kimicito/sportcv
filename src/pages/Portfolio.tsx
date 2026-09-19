@@ -612,10 +612,13 @@ export default function Portfolio() {
           </div>
           <div className="footer-qr">
             <div className="footer-qr-row">
+              {!player.isDemo && (
               <a href={`https://sportcv.ru/p/${slug}`} title="Открыть страницу игрока">
                 <img src={`/api/player-qr?slug=${slug}`} alt="QR-код на страницу игрока" width={132} height={132}
                   style={{ borderRadius: 14, border: '1px solid rgba(140,180,231,.25)', background: '#fff', padding: 8 }} />
               </a>
+              )}
+              {!player.isDemo && (<>
               <button className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }}
                 onClick={() => {
                   const w = window.open('', '_blank', 'width=420,height=560');
@@ -626,9 +629,12 @@ export default function Portfolio() {
               <a className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }}
                 href={`/api/player-qr?slug=${slug}`} download={`qr-${slug}.png`}
                 title="Скачать QR-код картинкой">Сохранить</a>
+              </>)}
             </div>
             <p className="footer-qr-note">
-              Распечатайте и приклейте на клюшку, бутылку или шлем — персональный QR-код игрока.
+              {player.isDemo
+                ? 'Персональный QR-код для клюшки, шлема и раздевалки появится в полной версии.'
+                : 'Распечатайте и приклейте на клюшку, бутылку или шлем — персональный QR-код игрока.'}
             </p>
             <button className="btn btn-ghost" style={{ fontSize: 14, padding: '10px 22px' }} onClick={share}>Поделиться ссылкой</button>
           </div>
