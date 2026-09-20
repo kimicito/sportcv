@@ -132,7 +132,7 @@ export default function Demo() {
             </div>
             {field('Ссылка на видео матча * (VK Видео, YouTube или другая видеоплатформа)', 'videoUrl', 'https://vkvideo.ru/video-…')}
             {field('Название матча', 'videoTitle', 'Центр — Метеор 20.09.2026')}
-            {field('Email семьи (необязательно — пришлём ссылки и уведомим, если кто-то захочет связаться)', 'email', 'family@example.com')}
+            {field('Email семьи (пришлём ссылки для добавления видео, статистики и уведомим, если кто-то захочет связаться)', 'email', 'family@example.com')}
 
             {err && <p style={{ color: '#ff8a8a', fontSize: 13, margin: '8px 0' }}>{err}</p>}
 
