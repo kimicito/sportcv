@@ -74,7 +74,7 @@ export default function Demo() {
           <>
             <h1 className="font-display" style={{ fontSize: 24, margin: '6px 0 10px' }}>Страница <span style={{ color: 'var(--bright)' }}>готова</span></h1>
             <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 18 }}>
-              Пробная версия работает 30 дней. Сохраните ссылку — она уже живая:
+              Пробная версия работает 60 дней, потом страница встанет на паузу — данные сохранятся. Сохраните ссылку — она уже живая:
             </p>
             <a className="btn btn-solid" style={{ display: 'block', textAlign: 'center', padding: '14px' }} href={done.url}>Открыть страницу игрока</a>
             <button className="btn btn-ghost" style={{ width: '100%', marginTop: 10, padding: '12px' }}
@@ -151,7 +151,7 @@ export default function Demo() {
               {submit.isPending ? 'Создаём страницу…' : 'Создать страницу — бесплатно'}
             </button>
             <p style={{ color: 'rgba(140,180,231,.6)', fontSize: 12, marginTop: 14 }}>
-              Пробная страница действует 30 дней. Удалить страницу можно в любой момент — напишите на ask@sportcv.ru.
+              Пробная страница действует 60 дней, затем ставится на паузу — все данные сохраняются и вернутся при переходе на полную версию. Удалить страницу можно в любой момент — напишите на ask@sportcv.ru.
             </p>
 
             <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(140,180,231,.15)' }}>

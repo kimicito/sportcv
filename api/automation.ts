@@ -57,7 +57,7 @@ export async function sendDemoWelcome(playerId: number) {
     );
   }
   lines.push(
-    "Пробная версия работает 30 дней, бесплатно.",
+    "Пробная версия работает 60 дней, бесплатно. Потом страница встанет на паузу — все данные сохранятся и вернутся при переходе на полную версию.",
     "",
     "В полной версии — статистика сезона и каждого матча, таймкоды лучших моментов, разбор игры ИИ, QR-код для клюшки и раздевалки: 4 950 ₽ за создание + 990 ₽/мес поддержки. Просто ответьте на это письмо или напишите на ask@sportcv.ru.",
     "",
@@ -96,16 +96,16 @@ async function runNudges() {
       if (ok) { await markSent(p.id, "demo_d3"); sent++; }
     }
 
-    if (age >= 25 && !(await alreadySent(p.id, "demo_d25"))) {
+    if (age >= 55 && !(await alreadySent(p.id, "demo_d25"))) {
       const ok = await sendMail(
         p.email,
-        "До конца пробного периода — 5 дней — Sportcv.ru",
+        "До конца бесплатного периода — 5 дней — Sportcv.ru",
         [
           "Здравствуйте!",
           "",
-          `Через 5 дней пробный период страницы ${p.name} завершится, и страница закроется: https://sportcv.ru/p/${p.slug}`,
+          `Через 5 дней бесплатный период страницы ${p.name} завершится, и страница встанет на паузу: https://sportcv.ru/p/${p.slug}`,
           "",
-          "Чтобы сохранить страницу и получить полную версию (статистика сезона и матчей, таймкоды, разбор ИИ, QR-код), оформите создание сайта: 4 950 ₽ + 990 ₽/мес поддержки. Ответьте на это письмо — мы всё сделаем сами, введённые данные сохранятся.",
+          "Ничего не пропадёт: все видео и данные сохранятся. Переход на полную версию (статистика сезона и матчей, таймкоды, разбор ИИ, QR-код) снова откроет страницу: 4 950 ₽ + 990 ₽/мес поддержки. Ответьте на это письмо — мы всё сделаем сами, введённые данные уже на месте.",
           "",
           "Команда Sportcv.ru",
         ].join("\n"),
@@ -132,7 +132,7 @@ async function runDigest() {
   const demoPlayers = await db.select().from(players).where(eq(players.isDemo, true));
   const expiring = demoPlayers.filter((p) => {
     const age = daysOld(p.createdAt);
-    return age >= 25 && age < 30;
+    return age >= 55 && age < 60;
   });
 
   const familyVideos = await db
@@ -142,7 +142,7 @@ async function runDigest() {
     .innerJoin(players, eq(seasons.playerId, players.id))
     .where(eq(videos.sub, "добавлено игроком"));
 
-  const activeDemo = demoPlayers.filter((p) => daysOld(p.createdAt) < 30);
+  const activeDemo = demoPlayers.filter((p) => daysOld(p.createdAt) < 60);
 
   const lines: string[] = [`Сводка Sportcv за ${today}`, ""];
   lines.push(`Новых демо-страниц за сутки: ${newDemo.length}`);
@@ -154,9 +154,9 @@ async function runDigest() {
     lines.push(`  · ${p.name} — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : " (email не указан)"}${tok ? ` — ссылка для видео: https://sportcv.ru/edit/${p.slug}?key=${tok.token}` : ""}`);
   }
   if (expiring.length) {
-    lines.push("", `Истекает в ближайшие 5 дней (${expiring.length}) — стоит написать лично:`);
+    lines.push("", `Бесплатный период заканчивается в ближайшие 5 дней (${expiring.length}) — стоит написать лично:`);
     for (const p of expiring) {
-      const left = Math.max(0, Math.ceil(30 - daysOld(p.createdAt)));
+      const left = Math.max(0, Math.ceil(60 - daysOld(p.createdAt)));
       lines.push(`  ! ${p.name} — осталось ${left} дн. — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : ""}`);
     }
   }

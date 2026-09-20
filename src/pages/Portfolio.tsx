@@ -348,9 +348,9 @@ export default function Portfolio() {
   const videoSeason = seasons.find((s) => s.id === videoActiveId) ?? latestVideoSeason;
   const hasSummary = seasons.some((s) => (s.videos ?? []).some((v) => v.summary));
   const showUpgrade = slug !== 'arustamov' && !hasSummary;
-  // Демо-страница: срок жизни 30 дней с момента создания
-  const demoExpired = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
-    (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 30 * 24 * 3600 * 1000);
+  // Демо-страница: бесплатный период 60 дней, потом страница на паузе (данные сохраняются)
+  const demoPaused = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
+    (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 60 * 24 * 3600 * 1000);
   const [scrolled, setScrolled] = useState(false);
   useReveal(`${seasonId}:${videoSeasonId}:${query.data ? 1 : 0}:${query.isPending ? 0 : 1}`);
 
@@ -370,14 +370,14 @@ export default function Portfolio() {
     );
   }
 
-  // Пробная страница старше 30 дней — показываем экран конверсии вместо контента
-  if (demoExpired) {
+  // Бесплатный период завершён — страница на паузе, все данные сохранены и ждут перехода на полную версию
+  if (demoPaused) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: 'var(--navy)', color: 'var(--ice)', textAlign: 'center', padding: 24 }}>
-        <p className="font-display" style={{ fontSize: 28 }}>Пробный период <span style={{ color: 'var(--bright)' }}>завершён</span></p>
-        <p style={{ fontSize: 15, opacity: .85, maxWidth: 440 }}>Страница сохранена и ждёт перехода на полную версию: статистика сезона и каждого матча, таймкоды, разборы ИИ, QR-код. Создание — 4 950 ₽, сопровождение — 990 ₽/мес.</p>
+        <p className="font-display" style={{ fontSize: 28 }}>Страница <span style={{ color: 'var(--bright)' }}>на паузе</span></p>
+        <p style={{ fontSize: 15, opacity: .85, maxWidth: 460 }}>Бесплатный период завершился, но ничего не удалено: все видео и данные сохранены. Переход на полную версию откроет страницу снова — и добавит статистику сезона и каждого матча, таймкоды лучших моментов, разбор ИИ и QR-код. Создание — 4 950 ₽, сопровождение — 990 ₽/мес.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-          <a className="btn btn-solid" href="mailto:ask@sportcv.ru?subject=%D0%9F%D0%B5%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%B8%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BD%D1%83%D1%8E%20%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%83%20%D0%B2%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%83%D1%8E">Оформить полную версию</a>
+          <a className="btn btn-solid" href="mailto:ask@sportcv.ru?subject=%D0%9F%D0%B5%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%B8%20%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%83%20%D0%BD%D0%B0%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%83%D1%8E%20%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8E">Перейти на полную версию</a>
           <a className="btn btn-ghost" href="/p/arustamov">Смотреть пример</a>
         </div>
       </div>
@@ -536,7 +536,7 @@ export default function Portfolio() {
           )}
           {player.isDemo && (
             <div className="upsell glass reveal">
-              <p style={{ fontWeight: 700, marginBottom: 8 }}>Это пробная версия страницы (бесплатно, 30 дней)</p>
+              <p style={{ fontWeight: 700, marginBottom: 8 }}>Это пробная версия страницы (бесплатно, 60 дней)</p>
               <p>В полной версии: статистика сезона и каждого матча, таймкоды лучших моментов, разбор ИИ по трансляции, фотоальбом и QR-код игрока.</p>
               <p className="upsell-price" style={{ margin: '10px 0 6px' }}>Полная версия — 4 950 ₽ + 990 ₽/мес</p>
               <a href="/p/arustamov" target="_blank" rel="noopener">Смотреть полную версию →</a>
