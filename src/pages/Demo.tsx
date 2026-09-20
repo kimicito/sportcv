@@ -130,7 +130,7 @@ export default function Demo() {
                   placeholder="вставьте ссылку на фото" />
               </div>
             </div>
-            {field('Ссылка на видео матча * (VK Видео или YouTube)', 'videoUrl', 'https://vkvideo.ru/video-…')}
+            {field('Ссылка на видео матча * (VK Видео, YouTube или другая видеоплатформа)', 'videoUrl', 'https://vkvideo.ru/video-…')}
             {field('Название матча', 'videoTitle', 'Центр — Метеор 20.09.2026')}
             {field('Email семьи (необязательно — пришлём ссылки и уведомим, если кто-то захочет связаться)', 'email', 'family@example.com')}
 

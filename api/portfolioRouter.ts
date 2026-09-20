@@ -466,7 +466,7 @@ export const portfolioRouter = createRouter({
         provider = "yt";
         externalId = yt[1];
       } else {
-        throw new Error("Не получилось распознать ссылку. Нужна ссылка на VK Видео или YouTube.");
+        throw new Error("Не получилось распознать ссылку. Нужна ссылка на VK Видео, YouTube или другую видеоплатформу.");
       }
       const existing = await db.select().from(videos).where(eq(videos.seasonId, input.seasonId));
       const [{ id }] = await db.insert(videos).values({

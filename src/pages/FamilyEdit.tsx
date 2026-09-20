@@ -58,7 +58,7 @@ export default function FamilyEdit() {
               Добавить видео <span style={{ color: 'var(--bright)' }}>{q.data.name}</span>
             </h1>
             <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 20 }}>
-              Вставьте ссылку на трансляцию или запись матча (VK Видео или YouTube) — видео появится на странице игрока.
+              Вставьте ссылку на трансляцию или запись матча (VK Видео, YouTube или другая видеоплатформа) — видео появится на странице игрока.
             </p>
 
             {q.data.seasons.length > 1 && (

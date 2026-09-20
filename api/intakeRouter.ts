@@ -146,7 +146,7 @@ export const intakeRouter = createRouter({
       const vk = /video_ext\.php\?.*?oid=(-?\d+)&id=(\d+)/.exec(input.videoUrl)
         ?? /(?:video|live)(-?\d+_\d+)/.exec(input.videoUrl);
       const yt = /(?:youtu\.be\/|watch\?v=|shorts\/)([\w-]{6,20})/.exec(input.videoUrl);
-      if (!vk && !yt) throw new Error("Ссылка не распознана — нужна ссылка на VK Видео или YouTube");
+      if (!vk && !yt) throw new Error("Ссылка не распознана — нужна ссылка на VK Видео, YouTube или другую видеоплатформу");
 
       const { playerId, slug } = await createPlayerFromIntake({
         name: input.name,

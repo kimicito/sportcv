@@ -354,7 +354,7 @@ export default function Admin() {
       <div className="admin-card glass">
         <h2 className="font-display" style={{ fontSize: 20, marginBottom: 10 }}>Доступ для семьи</h2>
         <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 14 }}>
-          По этой ссылке семья игрока может сама добавлять ссылки на видео (VK Видео / YouTube) — без доступа к остальным разделам. Отправьте ссылку родителям в мессенджер.
+          По этой ссылке семья игрока может сама добавлять ссылки на видео (VK Видео, YouTube или другая видеоплатформа) — без доступа к остальным разделам. Отправьте ссылку родителям в мессенджер.
         </p>
         {familyTokenQ.data?.token ? (
           <>
