@@ -266,30 +266,3 @@ footer a{text-decoration:underline;color:var(--ice)}
 .vinfo p{font-size:15px}
 .vplay span{width:46px;height:46px}
 .videos-grid{gap:16px}
-
-/* переключатель вида: плитка / список */
-.view-toggle{display:inline-flex;border:1px solid rgba(140,180,231,.3);border-radius:999px;overflow:hidden}
-.view-toggle button{background:transparent;border:none;color:var(--ice);font-size:12.5px;font-weight:600;padding:8px 16px;cursor:pointer;font-family:inherit;letter-spacing:.03em;transition:.2s;display:inline-flex;align-items:center;gap:6px}
-.view-toggle button.active{background:rgba(77,159,255,.16);color:var(--bright)}
-
-/* вид списком: компактная строка, превью слева */
-.videos-list{display:flex;flex-direction:column;gap:10px}
-.videos-list .video-card{display:flex;flex-direction:row;align-items:stretch;gap:0}
-.videos-list .vscreen{flex:0 0 168px;width:168px;aspect-ratio:auto;min-height:104px;border-radius:0;display:flex;flex-direction:column;align-items:flex-start}
-.videos-list .vinfo{flex:1;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
-.videos-list .vinfo p{font-size:14px}
-.videos-list .vplay span{width:36px;height:36px}
-.videos-list .vmatch-row{margin-top:8px}
-.videos-list .vtimes-toggle{padding:6px 12px;font-size:12px}
-.videos-list .ai-summary{margin-top:8px;padding:10px 12px}
-.videos-list .episodes{columns:1}
-.videos-list .vtag{display:none}
-.videos-list .v-fullscreen{position:static;margin:8px;align-self:flex-start}
-@media(max-width:640px){
-  .videos-list .vscreen{flex-basis:118px;width:118px;min-height:88px}
-  .videos-list .vinfo{padding:8px 10px}
-  .videos-list .vinfo p{font-size:13px}
-  .videos-list .v-fullscreen{display:none}
-  .videos-list .ai-summary{padding:8px 10px}
-  .videos-list .ai-summary-text{font-size:12.5px}
-}
