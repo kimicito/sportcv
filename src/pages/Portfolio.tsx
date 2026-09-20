@@ -346,8 +346,9 @@ export default function Portfolio() {
   const [videoPicked, setVideoPicked] = useState(false);
   const videoActiveId = (videoPicked ? videoSeasonId : null) ?? latestVideoSeason?.id ?? '';
   const videoSeason = seasons.find((s) => s.id === videoActiveId) ?? latestVideoSeason;
-  const hasSummary = seasons.some((s) => (s.videos ?? []).some((v) => v.summary));
-  const showUpgrade = slug !== 'arustamov' && !hasSummary;
+  // Плашка «Хотите такую же?» — только на эталонной странице-примере.
+  // У демо и платных страниц её нет: демо видит свой тизер, платные — уже клиенты.
+  const showUpgrade = slug === 'arustamov';
   // Демо-страница: бесплатный период 60 дней, потом страница на паузе (данные сохраняются)
   const demoPaused = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
     (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 60 * 24 * 3600 * 1000);
@@ -579,7 +580,7 @@ export default function Portfolio() {
       )}
 
       {/* footer */}
-      {showUpgrade && !player.isDemo && (
+      {showUpgrade && (
         <>
           <div className="ice-line" />
           <section>
@@ -590,7 +591,6 @@ export default function Portfolio() {
                 <p className="upsell-price">Создание сайта 4 950 ₽ · сопровождение 990 ₽/мес</p>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 18 }}>
                   <a className="btn btn-ghost" href="mailto:ask@sportcv.ru?subject=%D0%A5%D0%BE%D1%87%D1%83%20%D0%BA%D0%B0%D1%80%D1%82%D0%BE%D1%87%D0%BA%D1%83%20%D0%B8%D0%B3%D1%80%D0%BE%D0%BA%D0%B0">Написать нам</a>
-                  <a className="btn btn-ghost" href="/p/arustamov" target="_blank" rel="noopener">Смотреть пример</a>
                 </div>
               </div>
             </div>
