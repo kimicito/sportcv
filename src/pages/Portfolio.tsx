@@ -346,6 +346,7 @@ export default function Portfolio() {
   const [videoPicked, setVideoPicked] = useState(false);
   const videoActiveId = (videoPicked ? videoSeasonId : null) ?? latestVideoSeason?.id ?? '';
   const videoSeason = seasons.find((s) => s.id === videoActiveId) ?? latestVideoSeason;
+  const [listView, setListView] = useState(true);
   const hasSummary = seasons.some((s) => (s.videos ?? []).some((v) => v.summary));
   const showUpgrade = slug !== 'arustamov' && !hasSummary;
   // Демо-страница: бесплатный период 60 дней, потом страница на паузе (данные сохраняются)
@@ -516,17 +517,27 @@ export default function Portfolio() {
         <div className="wrap">
           <div className="season-row reveal">
             <h2 className="font-display" style={{ margin: 0 }}>Трансляции <span>матчей</span></h2>
-            <div className="season-tabs" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="season-tabs" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', color: 'rgba(140,180,231,.6)' }}>Сезон:</span>
               {seasons.map((s) => (
                 <button key={s.id} className={`season-tab${s.id === videoActiveId ? ' active' : ''}`}
                   onClick={() => { setVideoPicked(true); setVideoSeasonId(s.id); }}>{s.label}</button>
               ))}
+              <span className="view-toggle" role="group" aria-label="Вид списка видео">
+                <button type="button" className={listView ? 'active' : ''} onClick={() => setListView(true)} title="Компактный список">
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  Список
+                </button>
+                <button type="button" className={!listView ? 'active' : ''} onClick={() => setListView(false)} title="Крупная плитка">
+                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.6"/></svg>
+                  Плитка
+                </button>
+              </span>
             </div>
           </div>
           <p className="lead reveal">Все трансляции матчей собраны в одном месте — смотрите прямо здесь и делитесь с родными и друзьями. Таймкоды под видео помогут найти момент с участием игрока.</p>
           {(videoSeason?.videos?.length ?? 0) > 0 ? (
-            <div className="videos-grid">
+            <div className={listView ? 'videos-list' : 'videos-grid'}>
               {videoSeason!.videos!.map((v) => <VideoCard key={v.id} v={v} />)}
             </div>
           ) : (
