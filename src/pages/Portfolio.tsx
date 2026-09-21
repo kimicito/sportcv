@@ -361,6 +361,26 @@ export default function Portfolio() {
     return () => window.removeEventListener('scroll', on);
   }, []);
 
+  // SEO: заголовок и описание страницы игрока — видны в выдаче и при пересылке ссылки
+  useEffect(() => {
+    if (!query.data?.player) return;
+    const p = query.data.player;
+    const title = `${p.name} — ${p.position}, ${p.club} | Спортивное резюме на SportCV`;
+    document.title = title;
+    const desc = `Спортивное резюме юного хоккеиста ${p.name} (${p.club}): видео трансляций матчей, статистика сезона, таймкоды лучших моментов и достижения.`;
+    let m = document.querySelector('meta[name="description"]');
+    if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }
+    m.setAttribute('content', desc);
+    const og = (prop: string, content: string) => {
+      let t = document.querySelector(`meta[property="${prop}"]`);
+      if (!t) { t = document.createElement('meta'); t.setAttribute('property', prop); document.head.appendChild(t); }
+      t.setAttribute('content', content);
+    };
+    og('og:title', title);
+    og('og:description', desc);
+    if (p.photoUrl) og('og:image', p.photoUrl);
+  }, [query.data]);
+
   // Пока данные загружаются — экран загрузки (не показываем демо-данные)
   if (query.isPending) {
     return (
