@@ -77,6 +77,23 @@ app.get("/api/run-automation", async (c) => {
   return c.json(result);
 });
 
+// Скрытие из поиска по просьбе семьи: X-Robots-Tag для /p/:slug у игроков с noIndex.
+// Это надёжнее meta-тега в SPA: заголовок видит робот сразу, без исполнения JS.
+app.use("/p/:slug", async (c, next) => {
+  const slug = c.req.param("slug");
+  let hidden = false;
+  try {
+    const { getDb } = await import("./queries/connection");
+    const { players } = await import("@db/schema");
+    const { eq } = await import("drizzle-orm");
+    const db = getDb();
+    const p = (await db.select({ noIndex: players.noIndex }).from(players).where(eq(players.slug, slug)))[0];
+    hidden = !!p?.noIndex;
+  } catch (err) { console.error("[noindex:middleware]", err); /* не мешаем отдаче страницы */ }
+  await next();
+  if (hidden) c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
+});
+
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 export default app;

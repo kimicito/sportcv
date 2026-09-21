@@ -27,6 +27,7 @@ export default function Admin() {
 
   const updatePlayer = trpc.portfolio.updatePlayer.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); utils.portfolio.listPlayers.invalidate(); } });
   const setDemo = trpc.intake.setDemo.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); utils.portfolio.listPlayers.invalidate(); } });
+  const setNoIndex = trpc.portfolio.setNoIndex.useMutation({ onSuccess: () => { utils.portfolio.listPlayers.invalidate(); } });
   const addPhoto = trpc.portfolio.addPhoto.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
   const deletePhoto = trpc.portfolio.deletePhoto.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
   const addAchievement = trpc.portfolio.addAchievement.useMutation({ onSuccess: () => { utils.portfolio.get.invalidate(); } });
@@ -171,6 +172,18 @@ export default function Admin() {
                   }
                 }}>
                 {p.isDemo ? '→ Полная' : '→ Демо'}
+              </button>
+              <button className="admin-mini"
+                style={p.noIndex ? { borderColor: '#3fbf6f', color: '#3fbf6f' } : undefined}
+                title={p.noIndex ? 'Страница скрыта из поиска Яндекса и Google' : 'Страница видна поисковикам'}
+                onClick={() => {
+                  if (p.noIndex) {
+                    setNoIndex.mutate({ token, playerId: p.id, noIndex: false });
+                  } else if (confirm(`Скрыть страницу ${p.name} из поиска? Ссылка работает как раньше, но Яндекс и Google перестанут её находить. По просьбе семьи.`)) {
+                    setNoIndex.mutate({ token, playerId: p.id, noIndex: true });
+                  }
+                }}>
+                {p.noIndex ? 'Вернуть в поиск' : 'Скрыть из поиска'}
               </button>
             </div>
           </div>

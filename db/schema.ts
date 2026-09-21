@@ -19,6 +19,7 @@ export const players = mysqlTable("players", {
   cloudLinks: text("cloudLinks"),
   championship: varchar("championship", { length: 255 }).notNull().default(""),
   isDemo: boolean("isDemo").notNull().default(false), // пробная (бесплатная демо) страница
+  noIndex: boolean("noIndex").notNull().default(false), // семья попросила скрыть страницу из поиска
   createdAt: timestamp("createdAt").defaultNow().notNull(), // для 30-дневного срока демо
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });

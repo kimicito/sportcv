@@ -145,6 +145,24 @@ export const portfolioRouter = createRouter({
       return db.select().from(players);
     }),
 
+  // Публичный счётчик зарегистрированных спортсменов (для главной)
+  playerCount: publicQuery
+    .query(async () => {
+      const db = getDb();
+      const rows = await db.select({ id: players.id }).from(players);
+      return { count: rows.length };
+    }),
+
+  // Admin: скрыть/вернуть страницу игрока в поиск (по просьбе семьи)
+  setNoIndex: publicQuery
+    .input(z.object({ token: z.string(), playerId: z.number(), noIndex: z.boolean() }))
+    .mutation(async ({ input }) => {
+      checkAdmin(input.token);
+      const db = getDb();
+      await db.update(players).set({ noIndex: input.noIndex }).where(eq(players.id, input.playerId));
+      return { ok: true };
+    }),
+
   // Admin: добавить ребёнка (с шаблоном статистики по амплуа)
   createPlayer: publicQuery
     .input(z.object({
