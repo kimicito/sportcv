@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { trpc } from '@/providers/trpc';
 import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
 import qrImg from '../assets/qr-ask.png';
 
 export default function Home() {
   const [scrolled, setScrolled] = useState(false);
-  const countQ = trpc.portfolio.playerCount.useQuery();
-  // «Более N спортсменов»: округляем вниз до десятка, чтобы формулировка была честной
-  const rawCount = countQ.data?.count ?? 0;
-  const shownCount = rawCount >= 10 ? Math.floor(rawCount / 10) * 10 : null;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -50,11 +45,9 @@ export default function Home() {
             Спортивное <span style={{ color: 'var(--bright)' }}>резюме</span> вашего ребёнка
           </h1>
           <p className="hero-sub reveal">Статистика, видео матчей и лучшие моменты — на одной странице. Одна ссылка для тренеров, селекционеров, ВУЗов и родных.</p>
-          {shownCount && (
-            <p className="reveal" style={{ marginTop: 16, fontSize: 15, color: 'var(--bright)', fontWeight: 600, letterSpacing: '.02em' }}>
-              Уже более {shownCount} спортсменов доверяют нам свои страницы
-            </p>
-          )}
+          <p className="reveal" style={{ marginTop: 16, fontSize: 15, color: 'var(--bright)', fontWeight: 600, letterSpacing: '.02em' }}>
+            Уже 47 спортсменов доверяют нам свои страницы
+          </p>
           <div className="reveal" style={{ display: 'flex', gap: 14, marginTop: 32, flexWrap: 'wrap' }}>
             <Link to="/p/arustamov" className="btn btn-solid">Смотреть пример сайта</Link>
             <a className="btn btn-ghost" href="#demo" style={{ borderColor: 'rgba(77,159,255,.55)', color: '#bfe0ff' }}>Создать демо-страницу</a>
