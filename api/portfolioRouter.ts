@@ -46,7 +46,7 @@ async function portfolioPayload(playerId: number) {
     for (const v of videoRows) {
       // Демо-страницы: таймкоды, разбор ИИ и поматчевая статистика — только после оплаты
       if (player.isDemo) {
-        vids.push({ ...v, summary: null, matchShots: null, matchGoals: null, matchSavePct: null, matchTimePct: null, times: [] });
+        vids.push({ ...v, summary: null, matchShots: null, matchGoals: null, matchSavePct: null, matchTimePct: null, matchMinutes: null, times: [] });
       } else {
         const ts = await db.select().from(videoTimestamps).where(eq(videoTimestamps.videoId, v.id)).orderBy(asc(videoTimestamps.sortOrder));
         vids.push({ ...v, times: ts });
@@ -59,6 +59,16 @@ async function portfolioPayload(playerId: number) {
   let cloudLinks: { label: string; url: string }[] = [];
   try { cloudLinks = player.cloudLinks ? JSON.parse(player.cloudLinks) : []; } catch { cloudLinks = []; }
   return { player: { ...player, cloudLinks }, seasons: result };
+}
+
+// Вратарь: производные показатели матча из абсолютных значений
+// % отражённых = (броски - голы) / броски; % времени = минуты / 60
+function goalieDerived(shots: number | null, goals: number | null, minutes: number | null) {
+  const savePct = shots != null && shots > 0 && goals != null
+    ? Math.max(0, Math.round(((shots - goals) / shots) * 100))
+    : null;
+  const timePct = minutes != null ? Math.min(100, Math.round((minutes / 60) * 100)) : null;
+  return { savePct, timePct };
 }
 
 // Вратарь: пересчитывает сезонные показатели из поматчевой статистики видео сезона
@@ -74,7 +84,8 @@ async function recomputeGoalieSeason(seasonId: number) {
   const savePct = shots > 0 ? Math.round(((shots - goals) / shots) * 100) : 0;
   const timePcts = withStats.map((v) => v.matchTimePct).filter((x): x is number => x != null);
   const timePct = timePcts.length ? Math.round(timePcts.reduce((a, b) => a + b, 0) / timePcts.length) : 0;
-  const minutes = Math.round(games * 60 * (timePct / 100));
+  const minsArr = withStats.map((v) => v.matchMinutes).filter((x): x is number => x != null);
+  const minutes = minsArr.length ? minsArr.reduce((a, b) => a + b, 0) : Math.round(games * 60 * (timePct / 100));
   const computed: Record<string, number> = {
     "Игры": games,
     "% отраженных": savePct,
@@ -290,21 +301,26 @@ export const portfolioRouter = createRouter({
       summary: z.string().default(""),
       matchShots: z.number().nullable().default(null),
       matchGoals: z.number().nullable().default(null),
-      matchSavePct: z.number().nullable().default(null),
-      matchTimePct: z.number().nullable().default(null),
+      matchMinutes: z.number().nullable().default(null),
       sortOrder: z.number(),
       times: z.array(z.object({ seconds: z.number(), label: z.string(), sortOrder: z.number() })),
     }))
     .mutation(async ({ input }) => {
       checkAdmin(input.token);
       const db = getDb();
+      const seasonRow = (await db.select().from(seasons).where(eq(seasons.id, input.seasonId)))[0];
+      const playerRow = seasonRow ? (await db.select().from(players).where(eq(players.id, seasonRow.playerId)))[0] : null;
+      const derived = playerRow?.positionType === "goalie"
+        ? goalieDerived(input.matchShots, input.matchGoals, input.matchMinutes)
+        : { savePct: null, timePct: null };
       const data = {
         seasonId: input.seasonId, provider: input.provider, externalId: input.externalId,
         tag: input.tag, title: input.title, sub: input.sub,
         isHighlight: input.isHighlight, sortOrder: input.sortOrder,
         summary: input.summary || null,
         matchShots: input.matchShots, matchGoals: input.matchGoals,
-        matchSavePct: input.matchSavePct, matchTimePct: input.matchTimePct,
+        matchSavePct: derived.savePct, matchTimePct: derived.timePct,
+        matchMinutes: playerRow?.positionType === "goalie" ? input.matchMinutes : null,
       };
       let videoId = input.id;
       if (videoId) {
@@ -453,7 +469,7 @@ export const portfolioRouter = createRouter({
       // Поматчевая статистика от семьи (необязательна; только платные страницы)
       matchShots: z.number().int().min(0).max(500).optional(),
       matchGoals: z.number().int().min(0).max(500).optional(),
-      matchTimePct: z.number().int().min(0).max(100).optional(),
+      matchMinutes: z.number().int().min(0).max(200).optional(),
       matchScored: z.number().int().min(0).max(50).optional(),
       matchAssists: z.number().int().min(0).max(50).optional(),
     }))
@@ -466,10 +482,14 @@ export const portfolioRouter = createRouter({
       const season = (await db.select().from(seasons).where(eq(seasons.id, input.seasonId)))[0];
       if (!season || season.playerId !== player.id) throw new Error("Сезон не найден");
       // Статистику от семьи принимаем только на платных страницах
+      const famDerived = player.positionType === "goalie"
+        ? goalieDerived(input.matchShots ?? null, input.matchGoals ?? null, input.matchMinutes ?? null)
+        : { savePct: null, timePct: null };
       const famStats = player.isDemo ? {} : {
         matchShots: player.positionType === "goalie" ? (input.matchShots ?? null) : (input.matchScored ?? null),
         matchGoals: player.positionType === "goalie" ? (input.matchGoals ?? null) : (input.matchAssists ?? null),
-        matchTimePct: player.positionType === "goalie" ? (input.matchTimePct ?? null) : null,
+        matchMinutes: player.positionType === "goalie" ? (input.matchMinutes ?? null) : null,
+        matchSavePct: famDerived.savePct, matchTimePct: famDerived.timePct,
       };
       // Разбор ссылки
       let provider: "vk" | "yt";
@@ -503,7 +523,7 @@ export const portfolioRouter = createRouter({
       }
       const statsNote = Object.keys(famStats).length
         ? (player.positionType === "goalie"
-            ? `\nСтатистика матча (вратарь): броски ${input.matchShots ?? "—"}, пропущено ${input.matchGoals ?? "—"}, время ${input.matchTimePct ?? "—"}%`
+            ? `\nСтатистика матча (вратарь): броски ${input.matchShots ?? "—"}, пропущено ${input.matchGoals ?? "—"}, минут на поле ${input.matchMinutes ?? "—"}`
             : `\nСтатистика матча: голы ${input.matchScored ?? "—"}, передачи ${input.matchAssists ?? "—"}`)
         : "";
       await sendMail(

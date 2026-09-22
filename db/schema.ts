@@ -52,8 +52,9 @@ export const videos = mysqlTable("videos", {
   summary: text("summary"), // ИИ-разбор матча, вставляется из админки
   matchShots: int("matchShots"), // статистика матча: броски в створ
   matchGoals: int("matchGoals"), // пропущенные голы
-  matchSavePct: int("matchSavePct"), // % отражённых
-  matchTimePct: int("matchTimePct"), // % времени на поле
+  matchSavePct: int("matchSavePct"), // % отражённых (считается автоматически)
+  matchTimePct: int("matchTimePct"), // % времени на поле (считается автоматически)
+  matchMinutes: int("matchMinutes"), // минуты на поле (абсолютное значение, вводится вручную)
   sortOrder: int("sortOrder").notNull().default(0),
 });
 

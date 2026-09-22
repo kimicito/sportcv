@@ -105,7 +105,7 @@ export default function Admin() {
     : null);
 
   const [seasonForm, setSeasonForm] = useState<{ id?: number; label: string; updated: string; sortOrder: number; stats: StatRow[] } | null>(null);
-  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchSavePct?: number | null; matchTimePct?: number | null; sortOrder: number; times: TimeRow[] } | null>(null);
+  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchMinutes?: number | null; sortOrder: number; times: TimeRow[] } | null>(null);
 
   useEffect(() => { if (d?.player) { setCloudForm(Array.isArray(d.player.cloudLinks) ? d.player.cloudLinks : []); } }, [d?.player?.id]);
 
@@ -481,7 +481,7 @@ export default function Admin() {
                   <small style={{ display: 'block', color: 'var(--ice)' }}>{v.provider}:{v.externalId} · таймкодов: {v.times.length}</small>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchSavePct: v.matchSavePct ?? null, matchTimePct: v.matchTimePct ?? null, sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
+                  <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
                   <button className="admin-mini danger" onClick={() => { if (confirm('Удалить видео?')) deleteVideo.mutate({ token, id: v.id }, { onSuccess: () => flash('Видео удалено') }); }}>✕</button>
                 </div>
               </div>
@@ -493,7 +493,7 @@ export default function Admin() {
           const isDemoPlayer = !!d?.player?.isDemo;
           const isGoalie = String(d?.player?.positionType ?? '') === 'goalie';
           const matchFields = isGoalie
-            ? [['matchShots', 'Броски в створ'], ['matchGoals', 'Пропущено голов'], ['matchTimePct', '% времени на поле']] as const
+            ? [['matchShots', 'Броски в створ'], ['matchGoals', 'Пропущено голов'], ['matchMinutes', 'Минуты на поле']] as const
             : [['matchShots', 'Голы'], ['matchGoals', 'Передачи']] as const;
           return (
           <div className="admin-form">
@@ -529,7 +529,9 @@ export default function Admin() {
               <textarea className="admin-input" rows={4} value={videoForm.summary}
                 onChange={(e) => setVideoForm({ ...videoForm, summary: e.target.value })}
                 placeholder="Например: Сыгранный матч против «Созвездия»: Даниэл отразил ключевые броски…" /></label>
-            <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>Статистика матча (пустое поле — не показывается на странице):</p>
+            <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>
+              Статистика матча (пустое поле — не показывается на странице).{isGoalie && ' % отражённых и % времени на поле посчитаются автоматически.'}
+            </p>
             <div className="admin-grid">
               {matchFields.map(([key, label]) => (
                 <label key={key} className="admin-field"><span>{label}</span>

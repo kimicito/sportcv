@@ -30,7 +30,7 @@ export default function FamilyEdit() {
     const paid = q.data && !q.data.isDemo;
     const goalie = q.data?.positionType === 'goalie';
     const stats = paid ? (goalie
-      ? { matchShots: m1 ? Number(m1) : undefined, matchGoals: m2 ? Number(m2) : undefined, matchTimePct: m3 ? Number(m3) : undefined }
+      ? { matchShots: m1 ? Number(m1) : undefined, matchGoals: m2 ? Number(m2) : undefined, matchMinutes: m3 ? Number(m3) : undefined }
       : { matchScored: m1 ? Number(m1) : undefined, matchAssists: m2 ? Number(m2) : undefined }) : {};
     addVideo.mutate(
       { slug: slug ?? '', key, seasonId: sid, url: url.trim(), title: title.trim(), ...stats },
@@ -97,8 +97,8 @@ export default function FamilyEdit() {
                       <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m1} onChange={(e) => setM1(e.target.value.replace(/\D/g, ''))} placeholder="30" /></label>
                     <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>Пропущено</span>
                       <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m2} onChange={(e) => setM2(e.target.value.replace(/\D/g, ''))} placeholder="2" /></label>
-                    <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>% времени</span>
-                      <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m3} onChange={(e) => setM3(e.target.value.replace(/\D/g, ''))} placeholder="80" /></label>
+                    <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>Минут на поле</span>
+                      <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m3} onChange={(e) => setM3(e.target.value.replace(/\D/g, ''))} placeholder="60" /></label>
                   </div>
                 ) : (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
