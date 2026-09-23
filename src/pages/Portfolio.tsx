@@ -253,7 +253,7 @@ function VideoCard({ v }: { v: Video }) {
               </button>
             )}
             {showSummary || !summaryLong ? (
-              <p className="ai-summary-src">Резюме подготовлено по комментариям ведущего трансляции</p>
+              <p className="ai-summary-src">Резюме подготовлено с помощью нейросети по результатам анализа комментариев ведущего трансляции</p>
             ) : null}
           </div>
         )}
