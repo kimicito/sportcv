@@ -56,7 +56,7 @@ async function portfolioPayload(playerId: number) {
     for (const v of videoRows) {
       // Демо-страницы: таймкоды, разбор ИИ и поматчевая статистика — только после оплаты
       if (player.isDemo) {
-        vids.push({ ...v, summary: null, matchShots: null, matchGoals: null, matchSavePct: null, matchTimePct: null, matchMinutes: null, times: [] });
+        vids.push({ ...v, summary: null, matchShots: null, matchGoals: null, matchSavePct: null, matchTimePct: null, matchMinutes: null, clipUrl: null, isHighlight: false, times: [] });
       } else {
         const ts = await db.select().from(videoTimestamps).where(eq(videoTimestamps.videoId, v.id)).orderBy(asc(videoTimestamps.sortOrder));
         vids.push({ ...v, times: ts });
