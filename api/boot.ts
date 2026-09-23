@@ -82,6 +82,35 @@ app.post("/api/upload-clip", async (c) => {
   return c.json({ url: `/uploads/${outName}` });
 });
 
+// Family photo upload: POST /api/upload-family-photo?slug=...&key=... (body = image bytes)
+// По семейной ссылке, только для платных страниц.
+app.post("/api/upload-family-photo", async (c) => {
+  const slug = (c.req.query("slug") ?? "").replace(/[^a-z0-9-]/g, "");
+  const key = c.req.query("key") ?? "";
+  if (!slug || !key) return c.json({ error: "Нужны slug и key" }, 400);
+  const { getDb } = await import("./queries/connection");
+  const { players, playerTokens } = await import("@db/schema");
+  const { eq } = await import("drizzle-orm");
+  const db = getDb();
+  const player = (await db.select().from(players).where(eq(players.slug, slug)))[0];
+  if (!player) return c.json({ error: "Страница не найдена" }, 404);
+  const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+  if (!tok || tok.token !== key) return c.json({ error: "Ссылка недействительна" }, 401);
+  if (player.isDemo) return c.json({ error: "Фото добавляются после перехода на полную версию" }, 403);
+  const ct = c.req.header("content-type") ?? "";
+  if (!ct.startsWith("image/")) return c.json({ error: "Нужен файл изображения" }, 400);
+  const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
+  const buf = Buffer.from(await c.req.arrayBuffer());
+  if (buf.length > 15 * 1024 * 1024) return c.json({ error: "Файл больше 15 МБ" }, 400);
+  const fs = await import("fs");
+  const path = await import("path");
+  const dir = path.resolve("./dist/public/uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `${slug}-fam-${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(dir, name), buf);
+  return c.json({ url: `/uploads/${name}` });
+});
+
 // Public demo photo upload: POST /api/upload-demo-photo (body = image bytes)
 // Без токена: только jpg/png/webp, ≤10 МБ, имя файла случайное.
 app.post("/api/upload-demo-photo", async (c) => {

@@ -4,7 +4,7 @@ import { getDb } from "./queries/connection";
 import { players, seasons, stats, videos, videoTimestamps, photos, achievements, playerTokens } from "@db/schema";
 import { randomBytes } from "crypto";
 import { sendMail } from "./lib/mail";
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, and } from "drizzle-orm";
 import { statTemplate, defaultPositionLabel } from "@contracts/statTemplates";
 
 // Первый год из названия сезона ("2026/27" -> 2026) — для сортировки по годам
@@ -466,7 +466,125 @@ export const portfolioRouter = createRouter({
       const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
       if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна. Попросите у организатора новую.");
       const seasonRows = await db.select().from(seasons).where(eq(seasons.playerId, player.id)).orderBy(asc(seasons.sortOrder));
-      return { name: player.name, isDemo: player.isDemo, positionType: player.positionType, seasons: seasonRows.map((s) => ({ id: s.id, label: s.label })) };
+      let cloudLinks: { label: string; url: string }[] = [];
+      try { cloudLinks = player.cloudLinks ? JSON.parse(player.cloudLinks) : []; } catch { cloudLinks = []; }
+      // Платная страница: семья заполняет карточку полностью — отдаём анкету, фото и достижения
+      let photosOut: { id: number; seasonId: number; url: string; caption: string }[] = [];
+      let achOut: { id: number; seasonId: number; title: string; detail: string }[] = [];
+      if (!player.isDemo) {
+        photosOut = await db.select({ id: photos.id, seasonId: photos.seasonId, url: photos.url, caption: photos.caption })
+          .from(photos).where(eq(photos.playerId, player.id)).orderBy(asc(photos.sortOrder));
+        achOut = await db.select({ id: achievements.id, seasonId: achievements.seasonId, title: achievements.title, detail: achievements.detail })
+          .from(achievements).where(eq(achievements.playerId, player.id)).orderBy(asc(achievements.sortOrder));
+      }
+      return {
+        name: player.name, isDemo: player.isDemo, positionType: player.positionType,
+        seasons: seasonRows.map((s) => ({ id: s.id, label: s.label })),
+        card: player.isDemo ? null : {
+          number: player.number, position: player.position, club: player.club, team: player.team,
+          born: player.born, grip: player.grip, year: player.year, motto: player.motto,
+          championship: player.championship, photoUrl: player.photoUrl, cloudLinks,
+        },
+        photos: photosOut, achievements: achOut,
+      };
+    }),
+
+  // Family: обновить анкету игрока (только платные страницы)
+  familyUpdateCard: publicQuery
+    .input(z.object({
+      slug: z.string(), key: z.string(),
+      name: z.string().min(3).max(120),
+      number: z.number().int().min(0).max(99),
+      position: z.string().max(60).default(""),
+      club: z.string().max(120).default(""),
+      team: z.string().max(120).default(""),
+      born: z.string().max(50).default(""),
+      grip: z.string().max(20).default(""),
+      year: z.string().max(10).default(""),
+      motto: z.string().max(255).default(""),
+      championship: z.string().max(255).default(""),
+      photoUrl: z.string().max(500).default(""),
+      cloudLinks: z.array(z.object({ label: z.string().max(60), url: z.string().max(500) })).max(10).default([]),
+    }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна. Попросите у организатора новую.");
+      if (player.isDemo) throw new Error("Анкету полностью можно заполнить после перехода на полную версию.");
+      await db.update(players).set({
+        name: input.name.trim(), number: input.number, position: input.position.trim(),
+        club: input.club.trim(), team: input.team.trim(), born: input.born.trim(),
+        grip: input.grip.trim(), year: input.year.trim(), motto: input.motto.trim(),
+        championship: input.championship.trim(),
+        photoUrl: input.photoUrl.trim() || player.photoUrl,
+        cloudLinks: JSON.stringify(input.cloudLinks.filter((l) => l.label.trim() && l.url.trim())),
+      }).where(eq(players.id, player.id));
+      await sendMail(NOTIFY_EMAIL, `Семья обновила анкету: ${player.name}`,
+        `Семья игрока ${player.name} (${input.slug}) обновила анкету.\nКарточка: https://sportcv.ru/p/${input.slug}\nАдминка: https://sportcv.ru/admin`);
+      return { ok: true };
+    }),
+
+  // Family: добавить фото в галерею (только платные)
+  familyAddPhoto: publicQuery
+    .input(z.object({ slug: z.string(), key: z.string(), seasonId: z.number(), url: z.string(), caption: z.string().max(255).default("") }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      if (player.isDemo) throw new Error("Фото добавляются после перехода на полную версию.");
+      const existing = await db.select().from(photos).where(eq(photos.seasonId, input.seasonId));
+      if (existing.length >= 10) throw new Error("Лимит: не более 10 фотографий в сезоне");
+      const [{ id }] = await db.insert(photos).values({
+        playerId: player.id, seasonId: input.seasonId, url: input.url, caption: input.caption, sortOrder: existing.length,
+      }).$returningId();
+      return { id };
+    }),
+
+  // Family: удалить своё фото (только платные)
+  familyDeletePhoto: publicQuery
+    .input(z.object({ slug: z.string(), key: z.string(), id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      await db.delete(photos).where(and(eq(photos.id, input.id), eq(photos.playerId, player.id)));
+      return { ok: true };
+    }),
+
+  // Family: добавить достижение (только платные)
+  familyAddAchievement: publicQuery
+    .input(z.object({ slug: z.string(), key: z.string(), seasonId: z.number(), title: z.string().min(2).max(255), detail: z.string().max(500).default("") }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      if (player.isDemo) throw new Error("Достижения добавляются после перехода на полную версию.");
+      const existing = await db.select().from(achievements).where(eq(achievements.seasonId, input.seasonId));
+      const [{ id }] = await db.insert(achievements).values({
+        playerId: player.id, seasonId: input.seasonId, title: input.title, detail: input.detail, sortOrder: existing.length,
+      }).$returningId();
+      return { id };
+    }),
+
+  // Family: удалить своё достижение (только платные)
+  familyDeleteAchievement: publicQuery
+    .input(z.object({ slug: z.string(), key: z.string(), id: z.number() }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      await db.delete(achievements).where(and(eq(achievements.id, input.id), eq(achievements.playerId, player.id)));
+      return { ok: true };
     }),
 
   // Family: добавить ссылку на видео

@@ -12,6 +12,11 @@ export default function FamilyEdit() {
 
   const q = trpc.portfolio.familyGetPlayer.useQuery({ slug: slug ?? '', key }, { retry: false });
   const addVideo = trpc.portfolio.familyAddVideo.useMutation();
+  const updateCard = trpc.portfolio.familyUpdateCard.useMutation();
+  const addPhoto = trpc.portfolio.familyAddPhoto.useMutation();
+  const delPhoto = trpc.portfolio.familyDeletePhoto.useMutation();
+  const addAch = trpc.portfolio.familyAddAchievement.useMutation();
+  const delAch = trpc.portfolio.familyDeleteAchievement.useMutation();
 
   const [seasonId, setSeasonId] = useState<number | null>(null);
   const [url, setUrl] = useState('');
@@ -21,6 +26,48 @@ export default function FamilyEdit() {
   const [m1, setM1] = useState('');
   const [m2, setM2] = useState('');
   const [m3, setM3] = useState('');
+  const [card, setCard] = useState<null | {
+    name: string; number: number; position: string; club: string; team: string; born: string;
+    grip: string; year: string; motto: string; championship: string; photoUrl: string;
+    cloudLinks: { label: string; url: string }[];
+  }>(null);
+  const [cardMsg, setCardMsg] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [achTitle, setAchTitle] = useState('');
+  const [achDetail, setAchDetail] = useState('');
+  const cardData = q.data && !q.data.isDemo ? q.data.card : null;
+  if (cardData && !card) {
+    setCard({ name: q.data.name, number: cardData.number ?? 0, position: cardData.position ?? '', club: cardData.club ?? '', team: cardData.team ?? '', born: cardData.born ?? '', grip: cardData.grip ?? '', year: cardData.year ?? '', motto: cardData.motto ?? '', championship: cardData.championship ?? '', photoUrl: cardData.photoUrl ?? '', cloudLinks: cardData.cloudLinks ?? [] });
+  }
+  const paid = !!q.data && !q.data.isDemo;
+  const lastSeasonId = q.data?.seasons?.length ? q.data.seasons[q.data.seasons.length - 1].id : null;
+
+  const uploadFamilyPhoto = async (file: File, asProfile: boolean) => {
+    if (!paid) return;
+    setPhotoBusy(true);
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/jpeg', 0.85));
+      const r = await fetch(`/api/upload-family-photo?slug=${encodeURIComponent(slug ?? '')}&key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Ошибка загрузки');
+      if (asProfile) {
+        setCard((c) => c ? { ...c, photoUrl: j.url } : c);
+        setCardMsg('Фото профиля загружено — нажмите «Сохранить анкету»');
+      } else {
+        const sid = seasonId ?? lastSeasonId;
+        if (!sid) throw new Error('Не выбран сезон');
+        addPhoto.mutate({ slug: slug ?? '', key, seasonId: sid, url: j.url, caption }, { onSuccess: () => { setCaption(''); q.refetch(); }, onError: (e) => setErr(errText(e)) });
+      }
+    } catch (e) { setErr(errText(e)); }
+    setPhotoBusy(false);
+  };
 
   const submit = () => {
     setErr('');
@@ -126,6 +173,92 @@ export default function FamilyEdit() {
           ? 'Если вы закажете поддержку полной версии страницы игрока — команда Sportcv.ru самостоятельно добавит таймкоды и разбор игры с помощью ИИ после каждого матча.'
           : 'Таймкоды и разбор игры с помощью ИИ команда Sportcv.ru добавит самостоятельно после каждого матча.'}
             </p>
+
+            {paid && card && (
+              <>
+                <h2 className="font-display" style={{ fontSize: 18, margin: '28px 0 12px' }}>Анкета игрока</h2>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14 }}>
+                  <div style={{ width: 72, height: 90, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(140,180,231,.25)', background: 'rgba(255,255,255,.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ice)', fontSize: 11, textAlign: 'center', flexShrink: 0 }}>
+                    {card.photoUrl ? <img src={card.photoUrl} alt="Фото" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : 'нет фото'}
+                  </div>
+                  <label className="btn btn-ghost" style={{ padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>
+                    {photoBusy ? 'Загружаю…' : 'Фото профиля'}
+                    <input type="file" accept="image/*" style={{ display: 'none' }} disabled={photoBusy}
+                      onChange={(e) => { const fl = e.target.files?.[0]; if (fl) uploadFamilyPhoto(fl, true); e.target.value = ''; }} />
+                  </label>
+                </div>
+                {([
+                  ['name', 'Имя и фамилия', 'text'], ['number', 'Номер', 'number'], ['position', 'Амплуа', 'text'],
+                  ['club', 'Клуб', 'text'], ['team', 'Команда', 'text'], ['born', 'Дата рождения', 'date'],
+                  ['grip', 'Хват', 'text'], ['year', 'Год рождения', 'text'], ['championship', 'Чемпионат', 'text'],
+                ] as const).map(([k, label, type]) => (
+                  <label key={k} style={{ display: 'block', marginBottom: 12 }}>
+                    <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>{label}</span>
+                    <input className="admin-input" style={{ marginTop: 6, width: '100%' }} type={type}
+                      value={String(card[k] ?? '')}
+                      onChange={(e) => setCard({ ...card, [k]: k === 'number' ? Number(e.target.value) : e.target.value })} />
+                  </label>
+                ))}
+                <label style={{ display: 'block', marginBottom: 12 }}>
+                  <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Девиз</span>
+                  <textarea className="admin-input" style={{ marginTop: 6, width: '100%' }} rows={2} value={card.motto}
+                    onChange={(e) => setCard({ ...card, motto: e.target.value })} />
+                </label>
+                <p style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase', margin: '6px 0 8px' }}>Ссылки на облака с видео</p>
+                {card.cloudLinks.map((l, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                    <input className="admin-input" style={{ flex: 1, minWidth: 110 }} placeholder="Яндекс Диск" value={l.label}
+                      onChange={(e) => { const c = [...card.cloudLinks]; c[i] = { ...l, label: e.target.value }; setCard({ ...card, cloudLinks: c }); }} />
+                    <input className="admin-input" style={{ flex: 2, minWidth: 160 }} placeholder="https://disk.yandex.ru/..." value={l.url}
+                      onChange={(e) => { const c = [...card.cloudLinks]; c[i] = { ...l, url: e.target.value }; setCard({ ...card, cloudLinks: c }); }} />
+                    <button className="admin-mini danger" onClick={() => setCard({ ...card, cloudLinks: card.cloudLinks.filter((_, j) => j !== i) })}>✕</button>
+                  </div>
+                ))}
+                <button className="admin-mini" onClick={() => setCard({ ...card, cloudLinks: [...card.cloudLinks, { label: '', url: '' }] })}>+ Ссылка</button>
+                {cardMsg && <p style={{ color: 'var(--bright)', fontSize: 13, margin: '10px 0 0' }}>{cardMsg}</p>}
+                <button className="btn btn-solid" style={{ width: '100%', marginTop: 14, padding: '12px' }}
+                  disabled={updateCard.isPending}
+                  onClick={() => updateCard.mutate({ slug: slug ?? '', key, ...card }, { onSuccess: () => setCardMsg('Анкета сохранена'), onError: (e) => setCardMsg(errText(e)) })}>
+                  {updateCard.isPending ? 'Сохраняем…' : 'Сохранить анкету'}
+                </button>
+
+                <h2 className="font-display" style={{ fontSize: 18, margin: '28px 0 12px' }}>Фото игрока (галерея)</h2>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <input className="admin-input" style={{ flex: 1, minWidth: 160 }} placeholder="Подпись (необязательно)" value={caption} onChange={(e) => setCaption(e.target.value)} />
+                  <label className="btn btn-ghost" style={{ padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>
+                    {photoBusy ? 'Загружаю…' : '+ Фото'}
+                    <input type="file" accept="image/*" style={{ display: 'none' }} disabled={photoBusy}
+                      onChange={(e) => { const fl = e.target.files?.[0]; if (fl) uploadFamilyPhoto(fl, false); e.target.value = ''; }} />
+                  </label>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  {(q.data.photos ?? []).map((p) => (
+                    <div key={p.id} style={{ position: 'relative' }}>
+                      <img src={p.url} alt={p.caption} style={{ width: '100%', borderRadius: 10, display: 'block' }} />
+                      <button className="admin-mini danger" style={{ position: 'absolute', top: 6, right: 6 }}
+                        onClick={() => delPhoto.mutate({ slug: slug ?? '', key, id: p.id }, { onSuccess: () => q.refetch() })}>✕</button>
+                    </div>
+                  ))}
+                </div>
+
+                <h2 className="font-display" style={{ fontSize: 18, margin: '28px 0 12px' }}>Достижения</h2>
+                {(q.data.achievements ?? []).map((a) => (
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid rgba(140,180,231,.12)' }}>
+                    <div><b style={{ fontSize: 14 }}>{a.title}</b>{a.detail && <small style={{ display: 'block', color: 'var(--ice)' }}>{a.detail}</small>}</div>
+                    <button className="admin-mini danger" onClick={() => delAch.mutate({ slug: slug ?? '', key, id: a.id }, { onSuccess: () => q.refetch() })}>✕</button>
+                  </div>
+                ))}
+                <input className="admin-input" style={{ width: '100%', marginTop: 10 }} placeholder="Название (напр. 1 место, турнир «Кубок…»)" value={achTitle} onChange={(e) => setAchTitle(e.target.value)} />
+                <input className="admin-input" style={{ width: '100%', marginTop: 8 }} placeholder="Подробности (необязательно)" value={achDetail} onChange={(e) => setAchDetail(e.target.value)} />
+                <button className="admin-mini" style={{ marginTop: 8 }}
+                  onClick={() => {
+                    const sid = seasonId ?? lastSeasonId;
+                    if (!achTitle.trim() || !sid) return;
+                    addAch.mutate({ slug: slug ?? '', key, seasonId: sid, title: achTitle.trim(), detail: achDetail.trim() },
+                      { onSuccess: () => { setAchTitle(''); setAchDetail(''); q.refetch(); }, onError: (e) => setErr(errText(e)) });
+                  }}>+ Достижение</button>
+              </>
+            )}
           </>
         )}
 
