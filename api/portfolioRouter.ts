@@ -489,6 +489,25 @@ export const portfolioRouter = createRouter({
       };
     }),
 
+  // Family: добавить сезон (только платные)
+  familyAddSeason: publicQuery
+    .input(z.object({ slug: z.string(), key: z.string(), label: z.string().min(4).max(20) }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      if (player.isDemo) throw new Error("Сезоны добавляются после перехода на полную версию.");
+      const existing = await db.select().from(seasons).where(eq(seasons.playerId, player.id)).orderBy(asc(seasons.sortOrder));
+      if (existing.length >= 8) throw new Error("Достаточно сезонов. Если нужен ещё один — напишите нам.");
+      if (existing.some((s) => s.label === input.label.trim())) throw new Error("Такой сезон уже есть");
+      const [{ id }] = await db.insert(seasons).values({
+        playerId: player.id, label: input.label.trim(), updated: "", sortOrder: existing.length,
+      }).$returningId();
+      return { id };
+    }),
+
   // Family: обновить анкету игрока (только платные страницы)
   familyUpdateCard: publicQuery
     .input(z.object({

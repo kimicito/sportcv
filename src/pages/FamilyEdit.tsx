@@ -17,6 +17,8 @@ export default function FamilyEdit() {
   const delPhoto = trpc.portfolio.familyDeletePhoto.useMutation();
   const addAch = trpc.portfolio.familyAddAchievement.useMutation();
   const delAch = trpc.portfolio.familyDeleteAchievement.useMutation();
+  const addSeason = trpc.portfolio.familyAddSeason.useMutation();
+  const [newSeason, setNewSeason] = useState('');
 
   const [seasonId, setSeasonId] = useState<number | null>(null);
   const [url, setUrl] = useState('');
@@ -109,8 +111,8 @@ export default function FamilyEdit() {
               Вставьте ссылку на трансляцию или запись матча (VK Видео, YouTube или другая видеоплатформа) — видео появится на странице игрока.
             </p>
 
-            {q.data.seasons.length > 1 && (
-              <label style={{ display: 'block', marginBottom: 14 }}>
+            {(q.data.seasons.length > 0) && (paid || q.data.seasons.length > 1) && (
+              <label style={{ display: 'block', marginBottom: paid ? 4 : 14 }}>
                 <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Сезон</span>
                 <select className="admin-input" style={{ marginTop: 6, width: '100%' }}
                   value={seasonId ?? q.data.seasons[q.data.seasons.length - 1].id}
@@ -118,6 +120,17 @@ export default function FamilyEdit() {
                   {q.data.seasons.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
               </label>
+            )}
+            {paid && (
+              <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+                <input className="admin-input" style={{ flex: 1 }} placeholder="Новый сезон, напр. 2026/27" value={newSeason} onChange={(e) => setNewSeason(e.target.value)} />
+                <button className="admin-mini" disabled={addSeason.isPending}
+                  onClick={() => {
+                    if (!newSeason.trim()) return;
+                    addSeason.mutate({ slug: slug ?? '', key, label: newSeason.trim() },
+                      { onSuccess: () => { setNewSeason(''); q.refetch(); }, onError: (e) => setErr(errText(e)) });
+                  }}>+ Сезон</button>
+              </div>
             )}
 
             <label style={{ display: 'block', marginBottom: 14 }}>
