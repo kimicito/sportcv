@@ -98,6 +98,12 @@ function useReveal(dep: unknown) {
   }, [dep]);
 }
 
+// Дата рождения хранится в ISO (2013-04-30); показываем как 30.04.2013. Старые текстовые значения — как есть.
+function formatBorn(born: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(born.trim());
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : born;
+}
+
 function Counter({ value }: { value: number }) {
   const [n, setN] = useState(0);
   const ref = useRef<HTMLSpanElement>(null);
@@ -468,7 +474,7 @@ export default function Portfolio() {
           <div style={{ marginTop: 40 }}>
             <div className="card glass reveal" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <dl>
-                <div><dt>Дата рождения</dt><dd>{player.born}</dd></div>
+                <div><dt>Дата рождения</dt><dd>{formatBorn(player.born)}</dd></div>
                 <div><dt>Амплуа</dt><dd>{player.position}</dd></div>
                 <div><dt>Хват</dt><dd>{player.grip}</dd></div>
                 <div><dt>Клуб</dt><dd>{player.club}</dd></div>

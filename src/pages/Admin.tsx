@@ -244,7 +244,7 @@ export default function Admin() {
             {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['email', 'Email семьи (не публикуется — только для уведомлений, можно не заполнять)'], ['championship', 'Чемпионат']] as const).map(([k, label]) => (
               <label key={k} className="admin-field">
                 <span>{label}</span>
-                <input className="admin-input" value={String(pf[k] ?? '')}
+                <input className="admin-input" type={k === 'born' ? 'date' : 'text'} value={String(pf[k] ?? '')}
                   onChange={(e) => setPlayerForm({ ...pf, [k]: k === 'number' ? Number(e.target.value) : e.target.value })} />
               </label>
             ))}

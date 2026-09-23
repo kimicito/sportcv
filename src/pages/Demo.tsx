@@ -59,10 +59,10 @@ export default function Demo() {
     });
   };
 
-  const field = (label: string, key: keyof typeof f, placeholder = '') => (
+  const field = (label: string, key: keyof typeof f, placeholder = '', type: string = 'text') => (
     <label style={{ display: 'block', marginBottom: 14 }}>
       <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>{label}</span>
-      <input className="admin-input" style={{ marginTop: 6, width: '100%' }} value={f[key]} onChange={set(key)} placeholder={placeholder} />
+      <input className="admin-input" style={{ marginTop: 6, width: '100%' }} type={type} value={f[key]} onChange={set(key)} placeholder={placeholder} />
     </label>
   );
 
@@ -114,7 +114,7 @@ export default function Demo() {
               </select>
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {field('Дата рождения', 'born', '30.04.2013')}
+              {field('Дата рождения (необязательно)', 'born', '', 'date')}
               {field('Клуб', 'club', 'ХК «Центр»')}
             </div>
             <div style={{ marginBottom: 14 }}>
