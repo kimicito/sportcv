@@ -107,9 +107,17 @@ export default function FamilyEdit() {
             <h1 className="font-display" style={{ fontSize: 22, margin: '6px 0 10px' }}>
               Добавить видео <span style={{ color: 'var(--bright)' }}>{q.data.name}</span>
             </h1>
-            <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 20 }}>
+            <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 12 }}>
               Вставьте ссылку на трансляцию или запись матча (VK Видео, YouTube или другая видеоплатформа) — видео появится на странице игрока.
             </p>
+            {paid && (
+              <p style={{ marginBottom: 20 }}>
+                <a href="/files/pamyatka-dlya-semi.pdf" target="_blank" rel="noopener"
+                  style={{ color: 'var(--bright)', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  📄 Памятка: как заполнить страницу (PDF, 3 стр.)
+                </a>
+              </p>
+            )}
 
             {(q.data.seasons.length > 0) && (paid || q.data.seasons.length > 1) && (
               <label style={{ display: 'block', marginBottom: paid ? 4 : 14 }}>
