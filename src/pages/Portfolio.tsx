@@ -455,7 +455,7 @@ export default function Portfolio() {
             <img src={player.photoUrl || playerImg} alt="Фото игрока" />
             {!player.photoUrl && <span className="hero-photo-badge">Фото игрока · заменяется</span>}
           </div>
-          <p className="tag reveal">{player.club} · {player.team}</p>
+          {(player.club || player.team) && <p className="tag reveal">{[player.club, player.team].filter(Boolean).join(' · ')}</p>}
           <h1 className="font-display text-ice reveal">{player.name.trim().split(/\s+/).map((w, i, arr) => (
             <span key={i} className="hero-name-word">{w}{i < arr.length - 1 ? '\u00A0' : ''}</span>
           ))}</h1>
