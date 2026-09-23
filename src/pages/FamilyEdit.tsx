@@ -107,9 +107,17 @@ export default function FamilyEdit() {
             <h1 className="font-display" style={{ fontSize: 22, margin: '6px 0 10px' }}>
               Добавить видео <span style={{ color: 'var(--bright)' }}>{q.data.name}</span>
             </h1>
-            <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 12 }}>
-              Вставьте ссылку на трансляцию или запись матча (VK Видео, YouTube или другая видеоплатформа) — видео появится на странице игрока.
-            </p>
+            {paid ? (
+              <div style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 12, lineHeight: 1.6 }}>
+                <p style={{ margin: '0 0 4px' }}><b style={{ color: 'var(--frost)' }}>1.</b> Добавьте матч и статистику — итоги сезона посчитаются сами</p>
+                <p style={{ margin: '0 0 4px' }}><b style={{ color: 'var(--frost)' }}>2.</b> Заполните анкету и фото ниже — это видят тренеры</p>
+                <p style={{ margin: 0 }}><b style={{ color: 'var(--frost)' }}>3.</b> Таймкоды и разбор матча мы добавим сами</p>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 12 }}>
+                Вставьте ссылку на трансляцию или запись матча (VK Видео, YouTube или другая видеоплатформа) — видео появится на странице игрока.
+              </p>
+            )}
             {paid && (
               <p style={{ marginBottom: 20 }}>
                 <a href="/files/pamyatka-dlya-semi.pdf" target="_blank" rel="noopener"
@@ -146,6 +154,9 @@ export default function FamilyEdit() {
               <input className="admin-input" style={{ marginTop: 6, width: '100%' }} value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://vkvideo.ru/video-226727605_456240472" inputMode="url" />
+              <span style={{ display: 'block', fontSize: 12, color: 'rgba(140,180,231,.6)', marginTop: 5 }}>
+                Откройте трансляцию в браузере и скопируйте адрес страницы
+              </span>
             </label>
 
             <label style={{ display: 'block', marginBottom: 6 }}>
@@ -178,7 +189,7 @@ export default function FamilyEdit() {
                   </div>
                 )}
                 <p style={{ fontSize: 11, color: 'rgba(140,180,231,.6)', marginTop: 8 }}>
-                  Сезонные показатели (игры, % отражённых, очки) посчитаются сами.
+                  Только цифры этого игрока в этом матче. Не помните точно — оставьте пустым. Итоги сезона посчитаются сами.
                 </p>
               </div>
             )}
