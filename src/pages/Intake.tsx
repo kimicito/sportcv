@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import '../portfolio.css';
 import { trpc } from '@/providers/trpc';
+import { errText } from '@/lib/errText';
 
 /* Публичная анкета: создание карточки игрока (данные уходят владельцу на проверку) */
 export default function Intake() {
@@ -35,7 +36,7 @@ export default function Intake() {
       firstVideoUrl: f.firstVideoUrl.trim(), firstVideoTitle: f.firstVideoTitle.trim(),
       achievements: f.achievements.split('\n').map((s) => s.trim()).filter(Boolean).map((t) => ({ title: t, detail: '' })),
       comment: f.comment.trim(),
-    }, { onSuccess: () => setDone(true), onError: (e) => setErr(e.message) });
+    }, { onSuccess: () => setDone(true), onError: (e) => setErr(errText(e)) });
   };
 
   const field = (label: string, key: keyof typeof f, placeholder = '', type: 'text' | 'number' = 'text') => (

@@ -21,6 +21,16 @@ async function recomputeSeason(seasonId: number) {
   const player = (await db.select().from(players).where(eq(players.id, season.playerId)))[0];
   if (player?.positionType === "goalie") await recomputeGoalieSeason(seasonId);
   else await recomputeFieldSeason(seasonId);
+  // Авто-строка «Обновлено … · после матча …» по последнему матчу со статистикой
+  const vids = await db.select().from(videos).where(eq(videos.seasonId, seasonId));
+  const withStats = vids.filter((v) => v.matchShots != null || v.matchGoals != null);
+  if (withStats.length) {
+    const latest = withStats.reduce((a, b) => (b.id > a.id ? b : a));
+    const now = new Date();
+    const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+    const updated = `Обновлено ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} · после матча «${latest.title}»`;
+    await db.update(seasons).set({ updated }).where(eq(seasons.id, seasonId));
+  }
 }
 
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "hockey-admin-2026";
@@ -518,8 +528,7 @@ export const portfolioRouter = createRouter({
         ...famStats,
       }).$returningId();
       if (Object.keys(famStats).length) {
-        if (player.positionType === "goalie") await recomputeGoalieSeason(input.seasonId);
-        else await recomputeFieldSeason(input.seasonId);
+        await recomputeSeason(input.seasonId);
       }
       const statsNote = Object.keys(famStats).length
         ? (player.positionType === "goalie"

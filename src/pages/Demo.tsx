@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import '../portfolio.css';
 import { trpc } from '@/providers/trpc';
+import { errText } from '@/lib/errText';
 
 /* Пробная (бесплатная) страница: минимум полей, карточка создаётся сразу */
 export default function Demo() {
   const submit = trpc.intake.submitDemo.useMutation();
   const recover = trpc.intake.recoverDemoLinks.useMutation({
     onSuccess: () => setRecovered(true),
-    onError: (e) => setRecoverErr(e.message),
+    onError: (e) => setRecoverErr(errText(e)),
   });
   const [recoverEmail, setRecoverEmail] = useState('');
   const [recovered, setRecovered] = useState(false);
@@ -54,7 +55,7 @@ export default function Demo() {
       photoUrl: f.photoUrl.trim(), videoUrl: f.videoUrl.trim(), videoTitle: f.videoTitle.trim(),
     }, {
       onSuccess: (r) => setDone({ url: r.url, editUrl: r.editUrl }),
-      onError: (e) => setErr(e.message),
+      onError: (e) => setErr(errText(e)),
     });
   };
 

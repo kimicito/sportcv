@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import '../portfolio.css';
 import './admin.css';
 import { trpc } from '@/providers/trpc';
+import { errText } from '@/lib/errText';
 import { SPORTS, POSITION_TYPES, statTemplate } from '@contracts/statTemplates';
 
 type StatRow = { label: string; value: number; sortOrder: number };
@@ -71,7 +72,7 @@ export default function Admin() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Ошибка загрузки');
       const photoUrl = j.url as string;
-      updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team ?? ''), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto ?? ''), email: String(pf.email), photoUrl, cloudLinks: cloudForm }, { onSuccess: () => { setPlayerForm({ ...pf, photoUrl }); flash('Фото загружено'); }, onError: (e) => flash(e.message) });
+      updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team ?? ''), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto ?? ''), email: String(pf.email), photoUrl, cloudLinks: cloudForm }, { onSuccess: () => { setPlayerForm({ ...pf, photoUrl }); flash('Фото загружено'); }, onError: (e) => flash(errText(e)) });
     } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
     setPhotoBusy(false);
   };
@@ -94,7 +95,7 @@ export default function Admin() {
       const r = await fetch(`/api/upload-photo?token=${encodeURIComponent(token)}&slug=${encodeURIComponent(String(pf.slug || slug))}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Ошибка загрузки');
-      addPhoto.mutate({ token, playerId: Number(pf.id), seasonId, url: j.url, caption: photoCaption }, { onSuccess: () => { setPhotoCaption(''); flash('Фото добавлено в галерею'); }, onError: (e) => flash(e.message) });
+      addPhoto.mutate({ token, playerId: Number(pf.id), seasonId, url: j.url, caption: photoCaption }, { onSuccess: () => { setPhotoCaption(''); flash('Фото добавлено в галерею'); }, onError: (e) => flash(errText(e)) });
     } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
     setGalleryBusy(false);
   };
@@ -129,7 +130,7 @@ export default function Admin() {
   const players = playersQuery.data ?? [];
   const savePlayer = () => {
     if (!pf) return;
-    updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team ?? ''), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto ?? ''), email: String(pf.email), photoUrl: String(pf.photoUrl ?? ''), championship: String(pf.championship ?? ''), cloudLinks: cloudForm }, { onSuccess: () => { setSlug(String(pf.slug)); flash('Анкета сохранена'); }, onError: (e) => flash(e.message) });
+    updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team ?? ''), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto ?? ''), email: String(pf.email), photoUrl: String(pf.photoUrl ?? ''), championship: String(pf.championship ?? ''), cloudLinks: cloudForm }, { onSuccess: () => { setSlug(String(pf.slug)); flash('Анкета сохранена'); }, onError: (e) => flash(errText(e)) });
   };
 
   const selectChild = (s: string) => { setSlug(s); setFormSlug(null); setPlayerForm(null); setSeasonForm(null); setVideoForm(null); setNewChild(null); };
@@ -157,7 +158,7 @@ export default function Admin() {
               <b>{p.name}</b>{p.isDemo && <span style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px', borderRadius: 8, background: 'rgba(255,180,60,.15)', color: '#ffb43c', border: '1px solid rgba(255,180,60,.4)' }}>ДЕМО</span>}
               <small style={{ display: 'block', color: 'var(--ice)' }}>sportcv.ru/p/{p.slug} · {p.positionType === 'goalie' ? 'Вратарь' : 'Полевой игрок'}</small>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="admin-actions">
               <button className="admin-mini" onClick={() => selectChild(p.slug)}>Открыть</button>
               <a className="admin-mini" href={`/p/${p.slug}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Сайт ↗</a>
               <button className="admin-mini"
@@ -217,7 +218,7 @@ export default function Admin() {
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
                 onClick={() => createPlayer.mutate({ token, ...newChild }, {
                   onSuccess: () => { setSlug(newChild.slug); setNewChild(null); setPlayerForm(null); flash('Ребёнок добавлен — заполните анкету ниже'); },
-                  onError: (e) => flash(e.message),
+                  onError: (e) => flash(errText(e)),
                 })}>
                 Создать
               </button>
@@ -306,7 +307,7 @@ export default function Admin() {
               <b>{s.label}</b>
               <small style={{ display: 'block', color: 'var(--ice)' }}>{s.updated}</small>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="admin-actions">
               <button className="admin-mini" onClick={() => setSeasonForm({ id: s.id, label: s.label, updated: s.updated, sortOrder: s.sortOrder, stats: s.stats.map((st) => ({ label: st.label, value: st.value, sortOrder: st.sortOrder })) })}>Править</button>
               <button className="admin-mini danger" onClick={() => { if (confirm(`Удалить сезон ${s.label} со всеми видео?`)) deleteSeason.mutate({ token, id: s.id }, { onSuccess: () => flash('Сезон удалён') }); }}>✕</button>
             </div>
@@ -318,8 +319,9 @@ export default function Admin() {
             <div className="admin-grid">
               <label className="admin-field"><span>Название (2025/26)</span>
                 <input className="admin-input" value={seasonForm.label} onChange={(e) => setSeasonForm({ ...seasonForm, label: e.target.value })} /></label>
-              <label className="admin-field"><span>Строка «обновлено»</span>
-                <input className="admin-input" value={seasonForm.updated} onChange={(e) => setSeasonForm({ ...seasonForm, updated: e.target.value })} /></label>
+            </div>
+            <p style={{ color: 'var(--ice)', fontSize: 12, margin: '10px 0 0' }}>Строка «Обновлено … после матча …» на странице подставляется автоматически — по последнему матчу со статистикой.</p>
+            <div className="admin-grid" style={{ display: 'none' }}>
             </div>
             <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>Показатели:</p>
             {(() => {
@@ -452,7 +454,7 @@ export default function Admin() {
               <input className="admin-input" style={{ flex: 2, minWidth: 160 }} placeholder="Детали (необязательно)" value={achFormFor(sn.id).detail}
                 onChange={(e) => setAchFormFor(sn.id, { ...achFormFor(sn.id), detail: e.target.value })} />
               <button className="btn btn-ghost" style={{ padding: '8px 18px', fontSize: 13 }}
-                onClick={() => { const af = achFormFor(sn.id); if (!af.title.trim()) return flash('Введите название'); addAchievement.mutate({ token, playerId: d.player!.id, seasonId: sn.id, title: af.title, detail: af.detail }, { onSuccess: () => { setAchFormFor(sn.id, { title: '', detail: '' }); flash('Достижение добавлено'); }, onError: (e) => flash(e.message) }); }}>
+                onClick={() => { const af = achFormFor(sn.id); if (!af.title.trim()) return flash('Введите название'); addAchievement.mutate({ token, playerId: d.player!.id, seasonId: sn.id, title: af.title, detail: af.detail }, { onSuccess: () => { setAchFormFor(sn.id, { title: '', detail: '' }); flash('Достижение добавлено'); }, onError: (e) => flash(errText(e)) }); }}>
                 + Добавить
               </button>
             </div>
@@ -480,7 +482,7 @@ export default function Admin() {
                   <b>{v.title}</b>
                   <small style={{ display: 'block', color: 'var(--ice)' }}>{v.provider}:{v.externalId} · таймкодов: {v.times.length}</small>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="admin-actions">
                   <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
                   <button className="admin-mini danger" onClick={() => { if (confirm('Удалить видео?')) deleteVideo.mutate({ token, id: v.id }, { onSuccess: () => flash('Видео удалено') }); }}>✕</button>
                 </div>
@@ -549,7 +551,7 @@ export default function Admin() {
                     const sec = parts.length === 2 ? parts[0] * 60 + parts[1] : Number(e.target.value) || 0;
                     const times = [...videoForm.times]; times[i] = { ...t, seconds: sec }; setVideoForm({ ...videoForm, times });
                   }} />
-                <input className="admin-input" style={{ flex: 1 }} value={t.label} placeholder="Сейв ловушкой"
+                <input className="admin-input" style={{ flex: 1 }} value={t.label} placeholder={isGoalie ? 'Сейв ловушкой' : 'Гол, голевая передача, опасная атака'}
                   onChange={(e) => { const times = [...videoForm.times]; times[i] = { ...t, label: e.target.value }; setVideoForm({ ...videoForm, times }); }} />
                 <button className="admin-mini danger" onClick={() => setVideoForm({ ...videoForm, times: videoForm.times.filter((_, j) => j !== i) })}>✕</button>
               </div>

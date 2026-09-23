@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import '../portfolio.css';
 import { trpc } from '@/providers/trpc';
+import { errText } from '@/lib/errText';
 
 /* Страница семьи: добавление ссылки на видео по секретной ссылке */
 export default function FamilyEdit() {
@@ -34,7 +35,7 @@ export default function FamilyEdit() {
       : { matchScored: m1 ? Number(m1) : undefined, matchAssists: m2 ? Number(m2) : undefined }) : {};
     addVideo.mutate(
       { slug: slug ?? '', key, seasonId: sid, url: url.trim(), title: title.trim(), ...stats },
-      { onSuccess: () => setDone(true), onError: (e) => setErr(e.message) },
+      { onSuccess: () => setDone(true), onError: (e) => setErr(errText(e)) },
     );
   };
 
