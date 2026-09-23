@@ -9,6 +9,7 @@ import { runAutomation } from "./automation";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
+app.use("/api/upload-clip", bodyLimit({ maxSize: 550 * 1024 * 1024 }));
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
@@ -37,6 +38,48 @@ app.post("/api/upload-photo", async (c) => {
   const name = `${slug}-${Date.now()}.${ext}`;
   fs.writeFileSync(path.join(dir, name), buf);
   return c.json({ url: `/uploads/${name}` });
+});
+
+// Highlight clip upload (admin): POST /api/upload-clip?token=...&slug=...&start=MM:SS&end=MM:SS
+// Принимает видео-файл, обрезает его ffmpeg'ом и кладёт .mp4 в uploads.
+app.post("/api/upload-clip", async (c) => {
+  const token = c.req.query("token") ?? "";
+  if (token !== env.adminToken) return c.json({ error: "Неверный токен" }, 401);
+  const slug = (c.req.query("slug") ?? "").replace(/[^a-z0-9-]/g, "") || "clip";
+  const parseSec = (s: string) => {
+    const m = /^(\d{1,3}):([0-5]?\d)$/.exec(s.trim());
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
+  const start = parseSec(c.req.query("start") ?? "0");
+  const end = parseSec(c.req.query("end") ?? "");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    return c.json({ error: "Укажите начало и конец в формате м:сс (конец позже начала)" }, 400);
+  if (end - start > 600) return c.json({ error: "Нарезка длиннее 10 минут — сократите фрагмент" }, 400);
+  const ct = c.req.header("content-type") ?? "";
+  if (!ct.startsWith("video/") && !ct.includes("octet-stream")) return c.json({ error: "Нужен видеофайл" }, 400);
+  const buf = Buffer.from(await c.req.arrayBuffer());
+  if (buf.length < 10000) return c.json({ error: "Файл слишком маленький — похоже, это не видео" }, 400);
+  if (buf.length > 500 * 1024 * 1024) return c.json({ error: "Файл больше 500 МБ" }, 400);
+  const fs = await import("fs");
+  const path = await import("path");
+  const os = await import("os");
+  const { execFile } = await import("child_process");
+  const tmp = path.join(os.tmpdir(), `clip-in-${Date.now()}`);
+  const outName = `${slug}-hl-${Date.now()}.mp4`;
+  const dir = path.resolve("./dist/public/uploads");
+  fs.mkdirSync(dir, { recursive: true });
+  const outPath = path.join(dir, outName);
+  fs.writeFileSync(tmp, buf);
+  const ok = await new Promise<boolean>((resolve) => {
+    execFile("ffmpeg", ["-y", "-ss", String(start), "-to", String(end), "-i", tmp,
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart", outPath],
+      { timeout: 300000 }, (err) => resolve(!err));
+  });
+  try { fs.unlinkSync(tmp); } catch { /* noop */ }
+  if (!ok) return c.json({ error: "Не удалось обработать видео. Проверьте файл и таймкоды." }, 500);
+  return c.json({ url: `/uploads/${outName}` });
 });
 
 // Public demo photo upload: POST /api/upload-demo-photo (body = image bytes)

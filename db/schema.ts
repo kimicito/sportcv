@@ -49,6 +49,7 @@ export const videos = mysqlTable("videos", {
   title: varchar("title", { length: 255 }).notNull(),
   sub: varchar("sub", { length: 255 }).notNull().default(""),
   isHighlight: boolean("isHighlight").notNull().default(false),
+  clipUrl: varchar("clipUrl", { length: 512 }), // нарезка лучших моментов: mp4 на нашем сервере
   summary: text("summary"), // ИИ-разбор матча, вставляется из админки
   matchShots: int("matchShots"), // статистика матча: броски в створ
   matchGoals: int("matchGoals"), // пропущенные голы

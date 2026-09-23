@@ -8,7 +8,7 @@ import { trpc } from '@/providers/trpc';
 
 /* ===== types ===== */
 interface Timestamp { seconds: number; label: string; }
-interface Video { id: string; vk?: string; yt?: string; tag: string; title: string; sub: string; summary?: string; matchShots?: number | null; matchGoals?: number | null; matchSavePct?: number | null; matchTimePct?: number | null; times?: Timestamp[]; }
+interface Video { id: string; vk?: string; yt?: string; clipUrl?: string | null; tag: string; title: string; sub: string; summary?: string; matchShots?: number | null; matchGoals?: number | null; matchSavePct?: number | null; matchTimePct?: number | null; times?: Timestamp[]; }
 interface Stat { value: number; label: string; }
 interface Photo { id: string; url: string; caption: string; }
 interface CloudLink { label: string; url: string; }
@@ -136,7 +136,7 @@ function VideoCard({ v }: { v: Video }) {
     const [oid, id] = v.vk!.split('_');
     return `https://vkvideo.ru/video_ext.php?oid=${oid}&id=${id}${playing?.t ? `&t=${playing.t}` : ''}`;
   };
-  const vkUrl = v.vk ? `https://vksport.vkvideo.ru/video${v.vk}` : null;
+  const vkUrl = !v.clipUrl && v.vk ? `https://vksport.vkvideo.ru/video${v.vk}` : null;
 
   // Явный полноэкранный режим: включаем плеер и раскрываем на весь экран.
   // На Android/Desktop — нативный fullscreen iframe; на Safari/iOS — оверлей поверх страницы.
@@ -182,7 +182,10 @@ function VideoCard({ v }: { v: Video }) {
   return (
     <div className="video-card glass reveal">
       <div className={overlayFs ? 'vscreen vfs-open' : 'vscreen'} onClick={() => !playing && setPlaying({})}>
-        {playing ? (
+        {playing && v.clipUrl ? (
+          <video src={v.clipUrl} controls autoPlay playsInline
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />
+        ) : playing ? (
           <>
             <iframe
               ref={iframeRef}
@@ -214,7 +217,7 @@ function VideoCard({ v }: { v: Video }) {
         ) : (
           <>
             <div className="vph">
-              <span className="font-display vph-text">{v.yt ? 'YOUTUBE' : 'ВК ВИДЕО'}</span>
+              <span className="font-display vph-text">{v.clipUrl ? 'НАРЕЗКА' : v.yt ? 'YOUTUBE' : 'ВК ВИДЕО'}</span>
             </div>
             <button className="v-fullscreen" onClick={(e) => { e.stopPropagation(); openFullscreen(); }}
               title="На весь экран" aria-label="Развернуть видео на весь экран">
@@ -323,6 +326,7 @@ export default function Portfolio() {
       id: String(v.id),
       vk: v.provider === 'vk' ? v.externalId : undefined,
       yt: v.provider === 'yt' ? v.externalId : undefined,
+      clipUrl: v.clipUrl ?? null,
       tag: v.tag, title: v.title, sub: v.sub,
       summary: v.summary ?? undefined,
       matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null,

@@ -76,6 +76,25 @@ export default function Admin() {
     } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
     setPhotoBusy(false);
   };
+  const [clipBusy, setClipBusy] = useState(false);
+  const [clipStart, setClipStart] = useState('');
+  const [clipEnd, setClipEnd] = useState('');
+  const uploadClip = async (file: File) => {
+    if (!videoForm) return;
+    const toSec = (s: string) => { const m = /^(\d{1,3}):([0-5]?\d)$/.exec(s.trim()); if (m) return Number(m[1]) * 60 + Number(m[2]); const n = Number(s); return Number.isFinite(n) ? n : NaN; };
+    const st = toSec(clipStart || '0'), en = toSec(clipEnd);
+    if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st) return flash('Укажите начало и конец нарезки в формате м:сс (конец позже начала)');
+    setClipBusy(true);
+    try {
+      const r = await fetch(`/api/upload-clip?token=${encodeURIComponent(token)}&slug=${encodeURIComponent(String(pf?.slug || slug))}&start=${clipStart || '0'}&end=${clipEnd}`,
+        { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Ошибка загрузки');
+      setVideoForm({ ...videoForm, clipUrl: j.url as string, isHighlight: true });
+      flash('Нарезка готова и прикреплена к видео');
+    } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
+    setClipBusy(false);
+  };
   const [photoCaption, setPhotoCaption] = useState('');
   const [achForms, setAchForms] = useState<Record<string, { title: string; detail: string }>>({});
   const achFormFor = (sid: number | string) => achForms[String(sid)] ?? { title: '', detail: '' };
@@ -106,7 +125,7 @@ export default function Admin() {
     : null);
 
   const [seasonForm, setSeasonForm] = useState<{ id?: number; label: string; updated: string; sortOrder: number; stats: StatRow[] } | null>(null);
-  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchMinutes?: number | null; sortOrder: number; times: TimeRow[] } | null>(null);
+  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchMinutes?: number | null; clipUrl?: string; sortOrder: number; times: TimeRow[] } | null>(null);
 
   useEffect(() => { if (d?.player) { setCloudForm(Array.isArray(d.player.cloudLinks) ? d.player.cloudLinks : []); } }, [d?.player?.id]);
 
@@ -174,18 +193,7 @@ export default function Admin() {
                 }}>
                 {p.isDemo ? '→ Полная' : '→ Демо'}
               </button>
-              <button className="admin-mini"
-                style={p.noIndex ? { borderColor: '#3fbf6f', color: '#3fbf6f' } : undefined}
-                title={p.noIndex ? 'Страница скрыта из поиска Яндекса и Google' : 'Страница видна поисковикам'}
-                onClick={() => {
-                  if (p.noIndex) {
-                    setNoIndex.mutate({ token, playerId: p.id, noIndex: false });
-                  } else if (confirm(`Скрыть страницу ${p.name} из поиска? Ссылка работает как раньше, но Яндекс и Google перестанут её находить. По просьбе семьи.`)) {
-                    setNoIndex.mutate({ token, playerId: p.id, noIndex: true });
-                  }
-                }}>
-                {p.noIndex ? 'Вернуть в поиск' : 'Скрыть из поиска'}
-              </button>
+
             </div>
           </div>
         ))}
@@ -262,7 +270,7 @@ export default function Admin() {
               </div>
             ))}
             <button className="admin-mini" onClick={() => setCloudForm([...cloudForm, { label: '', url: '' }])}>+ Ссылка</button>
-            <p style={{ color: 'var(--ice)', fontSize: 12, marginTop: 6 }}>Не забудьте нажать «Сохранить анкету».</p>
+            <p style={{ color: 'var(--ice)', fontSize: 12, marginTop: 6 }}>Не забудьте нажать «Сохранить все изменения» внизу страницы.</p>
           </div>
 
           <div style={{ marginTop: 22, display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -279,9 +287,22 @@ export default function Admin() {
               </label>
             </div>
           </div>
-          <button className="btn btn-solid" style={{ marginTop: 18 }} onClick={savePlayer}>
-            Сохранить анкету
-          </button>
+          <div style={{ marginTop: 18, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            {d?.player && (
+              <button className="admin-mini"
+                style={d.player.noIndex ? { borderColor: '#3fbf6f', color: '#3fbf6f' } : undefined}
+                title={d.player.noIndex ? 'Страница скрыта из поиска Яндекса и Google' : 'Страница видна поисковикам'}
+                onClick={() => {
+                  if (d.player!.noIndex) {
+                    setNoIndex.mutate({ token, playerId: d.player!.id, noIndex: false });
+                  } else if (confirm(`Скрыть страницу ${d.player!.name} из поиска? Ссылка работает как раньше, но Яндекс и Google перестанут её находить. По просьбе семьи.`)) {
+                    setNoIndex.mutate({ token, playerId: d.player!.id, noIndex: true });
+                  }
+                }}>
+                {d.player.noIndex ? 'Вернуть в поиск' : 'Скрыть из поиска'}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -472,7 +493,7 @@ export default function Admin() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <b style={{ color: 'var(--ice)' }}>Сезон {s.label}</b>
               <button className="btn btn-ghost" style={{ fontSize: 13, padding: '6px 14px' }}
-                onClick={() => setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', summary: '', isHighlight: false, sortOrder: s.videos.length, times: [] })}>
+                onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', summary: '', isHighlight: false, clipUrl: '', sortOrder: s.videos.length, times: [] }); }}>
                 + Видео
               </button>
             </div>
@@ -483,7 +504,7 @@ export default function Admin() {
                   <small style={{ display: 'block', color: 'var(--ice)' }}>{v.provider}:{v.externalId} · таймкодов: {v.times.length}</small>
                 </div>
                 <div className="admin-actions">
-                  <button className="admin-mini" onClick={() => setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) })}>Править</button>
+                  <button className="admin-mini" onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), clipUrl: v.clipUrl ?? '', sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) }); }}>Править</button>
                   <button className="admin-mini danger" onClick={() => { if (confirm('Удалить видео?')) deleteVideo.mutate({ token, id: v.id }, { onSuccess: () => flash('Видео удалено') }); }}>✕</button>
                 </div>
               </div>
@@ -515,17 +536,34 @@ export default function Admin() {
                 <input className="admin-input" value={videoForm.externalId} onChange={(e) => setVideoForm({ ...videoForm, externalId: e.target.value })} placeholder="-226884990_456252388" /></label>
               <label className="admin-field"><span>Заголовок</span>
                 <input className="admin-input" value={videoForm.title} onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })} /></label>
-              {!isDemoPlayer && (<>
-              <label className="admin-field"><span>Подпись</span>
-                <input className="admin-input" value={videoForm.sub} onChange={(e) => setVideoForm({ ...videoForm, sub: e.target.value })} /></label>
-              <label className="admin-field"><span>Нарезка (лучшие моменты)</span>
-                <select className="admin-input" value={videoForm.isHighlight ? '1' : '0'}
-                  onChange={(e) => setVideoForm({ ...videoForm, isHighlight: e.target.value === '1' })}>
-                  <option value="0">Нет</option>
-                  <option value="1">Да</option>
-                </select></label>
-              </>)}
             </div>
+            {!isDemoPlayer && (
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 12, border: '1px solid rgba(140,180,231,.2)' }}>
+                <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Нарезка лучших моментов (mp4)</p>
+                <p style={{ color: 'var(--ice)', fontSize: 12, marginBottom: 10 }}>
+                  Загрузите видеофайл и укажите фрагмент — сервер сам вырежет его и покажет на странице как нарезку.
+                </p>
+                {videoForm.clipUrl ? (
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <video src={videoForm.clipUrl} controls style={{ width: 220, borderRadius: 10 }} />
+                    <button className="admin-mini danger" onClick={() => setVideoForm({ ...videoForm, clipUrl: '', isHighlight: false })}>Удалить нарезку</button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input className="admin-input" style={{ width: 76 }} placeholder="0:00" value={clipStart}
+                      onChange={(e) => setClipStart(e.target.value)} />
+                    <span style={{ color: 'var(--ice)' }}>—</span>
+                    <input className="admin-input" style={{ width: 76 }} placeholder="0:30" value={clipEnd}
+                      onChange={(e) => setClipEnd(e.target.value)} />
+                    <label className="btn btn-ghost" style={{ padding: '8px 16px', fontSize: 13, cursor: 'pointer' }}>
+                      {clipBusy ? 'Режу и гружу…' : 'Выбрать видео'}
+                      <input type="file" accept="video/*" style={{ display: 'none' }} disabled={clipBusy}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadClip(f); e.target.value = ''; }} />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             {!isDemoPlayer && (<>
             <label className="admin-field" style={{ marginTop: 14 }}><span>Разбор матча (текст от ИИ — вставьте готовое резюме)</span>
               <textarea className="admin-input" rows={4} value={videoForm.summary}

@@ -308,6 +308,7 @@ export const portfolioRouter = createRouter({
       externalId: z.string(),
       tag: z.string(), title: z.string(), sub: z.string(),
       isHighlight: z.boolean(),
+      clipUrl: z.string().default(""),
       summary: z.string().default(""),
       matchShots: z.number().nullable().default(null),
       matchGoals: z.number().nullable().default(null),
@@ -326,7 +327,7 @@ export const portfolioRouter = createRouter({
       const data = {
         seasonId: input.seasonId, provider: input.provider, externalId: input.externalId,
         tag: input.tag, title: input.title, sub: input.sub,
-        isHighlight: input.isHighlight, sortOrder: input.sortOrder,
+        isHighlight: input.isHighlight, clipUrl: input.clipUrl || null, sortOrder: input.sortOrder,
         summary: input.summary || null,
         matchShots: input.matchShots, matchGoals: input.matchGoals,
         matchSavePct: derived.savePct, matchTimePct: derived.timePct,
