@@ -144,6 +144,8 @@ async function runDigest() {
 
   const activeDemo = demoPlayers.filter((p) => daysOld(p.createdAt) < 60);
 
+  const paidPlayers = await db.select().from(players).where(eq(players.isDemo, false));
+
   const lines: string[] = [`Сводка Sportcv за ${today}`, ""];
   lines.push(`Новых демо-страниц за сутки: ${newDemo.length}`);
   for (const p of newDemo) lines.push(`  + ${p.name} — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : ""}`);
@@ -159,6 +161,11 @@ async function runDigest() {
       const left = Math.max(0, Math.ceil(60 - daysOld(p.createdAt)));
       lines.push(`  ! ${p.name} — осталось ${left} дн. — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : ""}`);
     }
+  }
+  lines.push("", `Платных страниц сейчас: ${paidPlayers.length}`);
+  for (const p of paidPlayers) {
+    const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, p.id)))[0];
+    lines.push(`  · ${p.name} — https://sportcv.ru/p/${p.slug}${p.email ? ` (${p.email})` : " (email не указан)"}${tok ? ` — ссылка семьи: https://sportcv.ru/edit/${p.slug}?key=${tok.token}` : ""}`);
   }
   if (familyVideos.length) {
     lines.push("", `Видео, добавленные семьями (всего: ${familyVideos.length}) — ждут таймкоды и разбор:`);
