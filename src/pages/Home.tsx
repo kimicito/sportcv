@@ -106,6 +106,25 @@ export default function Home() {
 
       <div className="ice-line" />
 
+      {/* smart tv */}
+      <section id="tv">
+        <div className="wrap" style={{ display: 'flex', alignItems: 'center', gap: 40, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ maxWidth: 560, flex: '1 1 320px' }}>
+            <p className="tag reveal">Для бабушек и дедушек</p>
+            <h2 className="font-display reveal" style={{ textAlign: 'left' }}>Матчи внука — <span>на большом экране</span></h2>
+            <p className="lead reveal" style={{ textAlign: 'left' }}>
+              Страницу игрока можно открыть на Smart TV за два клика — как YouTube. Родные увидят актуальные матчи, нарезки лучших моментов и статистику без телефона, регистраций и ссылок в мессенджерах.
+            </p>
+          </div>
+          <div className="glass reveal" style={{ flex: '0 1 260px', borderRadius: 20, padding: '26px 28px', textAlign: 'center' }}>
+            <p className="font-display" style={{ fontSize: 44, margin: 0, color: 'var(--bright)' }}>2 клика</p>
+            <p style={{ color: 'var(--ice)', fontSize: 14, marginTop: 8 }}>Браузер телевизора → sportcv.ru/p/имя — и матч на весь экран</p>
+          </div>
+        </div>
+      </section>
+
+      <div className="ice-line" />
+
       {/* pricing */}
       <section id="pricing">
         <div className="wrap" style={{ textAlign: 'center' }}>
@@ -143,6 +162,7 @@ export default function Home() {
                 <li>Разбор ИИ по трансляции: как играл ваш игрок, по словам комментатора</li>
                 <li>Обновляем статистику сезона и достижения</li>
                 <li>Страница всегда актуальная: можно отправить родным, тренерам или друзьям</li>
+                <li>Нарезка лучших моментов из трансляции — по заявке из семейного кабинета (разовая услуга)</li>
                 <li>Отмена в любой момент, без объяснений</li>
               </ul>
               <a className="btn btn-ghost" style={{ width: '100%', textAlign: 'center', display: 'block' }} href="mailto:ask@sportcv.ru?subject=Заказ%20сайта%20для%20игрока">Оформить поддержку</a>

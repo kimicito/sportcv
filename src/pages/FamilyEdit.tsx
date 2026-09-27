@@ -18,7 +18,11 @@ export default function FamilyEdit() {
   const addAch = trpc.portfolio.familyAddAchievement.useMutation();
   const delAch = trpc.portfolio.familyDeleteAchievement.useMutation();
   const addSeason = trpc.portfolio.familyAddSeason.useMutation();
+  const requestClip = trpc.portfolio.familyRequestClip.useMutation();
   const [newSeason, setNewSeason] = useState('');
+  const [clipVideoId, setClipVideoId] = useState<number | null>(null);
+  const [clipComment, setClipComment] = useState('');
+  const [clipMsg, setClipMsg] = useState('');
 
   const [seasonId, setSeasonId] = useState<number | null>(null);
   const [url, setUrl] = useState('');
@@ -205,6 +209,44 @@ export default function FamilyEdit() {
           ? 'Если вы закажете поддержку полной версии страницы игрока — команда Sportcv.ru самостоятельно добавит таймкоды и разбор игры с помощью ИИ после каждого матча.'
           : 'Таймкоды и разбор игры с помощью ИИ команда Sportcv.ru добавит самостоятельно после каждого матча.'}
             </p>
+
+            {paid && (q.data?.videos?.length ?? 0) > 0 && (
+              <div style={{ marginTop: 24, padding: 16, borderRadius: 12, border: '1px solid rgba(140,180,231,.2)' }}>
+                <h2 className="font-display" style={{ fontSize: 18, margin: '0 0 8px' }}>Нарезка лучших моментов</h2>
+                <p style={{ color: 'rgba(140,180,231,.6)', fontSize: 12, marginBottom: 12 }}>
+                  Выберите матч и напишите, какие моменты важны (например: «гол во 2-м периоде, сейв на 35:10»). Команда SportCV вырежет фрагменты из трансляции и добавит нарезку на страницу игрока — обычно в течение 1–2 дней. Это отдельная услуга, стоимость согласуем с вами после заявки.
+                </p>
+                <label style={{ display: 'block', marginBottom: 12 }}>
+                  <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Матч</span>
+                  <select className="admin-input" style={{ marginTop: 6, width: '100%' }}
+                    value={clipVideoId ?? q.data!.videos![0].id}
+                    onChange={(e) => setClipVideoId(Number(e.target.value))}>
+                    {q.data!.videos!.map((v) => (
+                      <option key={v.id} value={v.id}>{v.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label style={{ display: 'block', marginBottom: 12 }}>
+                  <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Какие моменты вырезать (необязательно)</span>
+                  <textarea className="admin-input" style={{ marginTop: 6, width: '100%' }} rows={2}
+                    placeholder="Например: гол на 12:40, опасный момент в 3-м периоде"
+                    value={clipComment} onChange={(e) => setClipComment(e.target.value)} />
+                </label>
+                {clipMsg && <p style={{ color: clipMsg.startsWith('Заявка') ? 'var(--bright)' : '#ff8a8a', fontSize: 13, margin: '0 0 10px' }}>{clipMsg}</p>}
+                <button className="btn btn-solid" style={{ width: '100%', padding: '12px' }}
+                  disabled={requestClip.isPending || q.data!.clipRequests!.includes(clipVideoId ?? q.data!.videos![0].id)}
+                  onClick={() => {
+                    const vid = clipVideoId ?? q.data!.videos![0].id;
+                    requestClip.mutate({ slug: slug ?? '', key, videoId: vid, comment: clipComment.trim() },
+                      { onSuccess: () => { setClipMsg('Заявка отправлена — мы свяжемся с вами'); setClipComment(''); q.refetch(); },
+                        onError: (e) => setClipMsg(errText(e)) });
+                  }}>
+                  {q.data!.clipRequests!.includes(clipVideoId ?? q.data!.videos![0].id)
+                    ? 'Заявка по этому матчу уже отправлена'
+                    : requestClip.isPending ? 'Отправляем…' : 'Заказать нарезку'}
+                </button>
+              </div>
+            )}
 
             {paid && card && (
               <>

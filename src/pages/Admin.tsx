@@ -43,6 +43,8 @@ export default function Admin() {
   const familyGen = trpc.portfolio.familyTokenGenerate.useMutation({ onSuccess: () => utils.portfolio.familyTokenGet.invalidate() });
   const familyRevoke = trpc.portfolio.familyTokenRevoke.useMutation({ onSuccess: () => utils.portfolio.familyTokenGet.invalidate() });
   const deleteVideo = trpc.portfolio.deleteVideo.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
+  const addClip = trpc.portfolio.addClip.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
+  const deleteClip = trpc.portfolio.deleteClip.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
 
   const [msg, setMsg] = useState('');
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
@@ -81,6 +83,7 @@ export default function Admin() {
   const [clipEnd, setClipEnd] = useState('');
   const uploadClip = async (file: File) => {
     if (!videoForm) return;
+    if (!videoForm.id) return flash('Сначала сохраните видео, потом добавляйте нарезку');
     const toSec = (s: string) => { const m = /^(\d{1,3}):([0-5]?\d)$/.exec(s.trim()); if (m) return Number(m[1]) * 60 + Number(m[2]); const n = Number(s); return Number.isFinite(n) ? n : NaN; };
     const st = toSec(clipStart || '0'), en = toSec(clipEnd);
     if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st) return flash('Укажите начало и конец нарезки в формате м:сс (конец позже начала)');
@@ -90,8 +93,8 @@ export default function Admin() {
         { method: 'POST', headers: { 'Content-Type': file.type || 'video/mp4' }, body: file });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Ошибка загрузки');
-      setVideoForm({ ...videoForm, clipUrl: j.url as string, isHighlight: true });
-      flash('Нарезка готова и прикреплена к видео');
+      addClip.mutate({ token, videoId: videoForm.id, title: videoForm.title, clipUrl: j.url as string },
+        { onSuccess: () => flash('Нарезка готова и добавлена к матчу'), onError: (e) => flash(errText(e)) });
     } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
     setClipBusy(false);
   };
@@ -113,8 +116,8 @@ export default function Admin() {
         if (sj.status === 'running') { setTimeout(poll, 10000); return; }
         setVkJob({ id: j.jobId, status: sj.status, error: sj.error });
         if (sj.status === 'done' && sj.url) {
-          setVideoForm((vf) => (vf ? { ...vf, clipUrl: sj.url as string, isHighlight: true } : vf));
-          flash('Нарезка из VK готова и прикреплена к видео');
+          if (videoForm?.id) addClip.mutate({ token, videoId: videoForm.id, title: videoForm.title, clipUrl: sj.url as string });
+          flash('Нарезка из VK готова и добавлена к матчу');
         } else if (sj.status === 'error') flash('Ошибка нарезки: ' + (sj.error || 'неизвестная'));
       };
       setTimeout(poll, 10000);
@@ -150,7 +153,7 @@ export default function Admin() {
     : null);
 
   const [seasonForm, setSeasonForm] = useState<{ id?: number; label: string; updated: string; sortOrder: number; stats: StatRow[] } | null>(null);
-  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchMinutes?: number | null; clipUrl?: string; sortOrder: number; times: TimeRow[] } | null>(null);
+  const [videoForm, setVideoForm] = useState<{ id?: number; seasonId: number; provider: 'vk' | 'yt'; externalId: string; tag: string; title: string; sub: string; summary: string; isHighlight: boolean; matchShots?: number | null; matchGoals?: number | null; matchMinutes?: number | null; sortOrder: number; times: TimeRow[] } | null>(null);
 
   useEffect(() => { if (d?.player) { setCloudForm(Array.isArray(d.player.cloudLinks) ? d.player.cloudLinks : []); } }, [d?.player?.id]);
 
@@ -518,7 +521,7 @@ export default function Admin() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <b style={{ color: 'var(--ice)' }}>Сезон {s.label}</b>
               <button className="btn btn-ghost" style={{ fontSize: 13, padding: '6px 14px' }}
-                onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', summary: '', isHighlight: false, clipUrl: '', sortOrder: s.videos.length, times: [] }); }}>
+                onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ seasonId: s.id, provider: 'vk', externalId: '', tag: '', title: '', sub: '', summary: '', isHighlight: false, sortOrder: s.videos.length, times: [] }); }}>
                 + Видео
               </button>
             </div>
@@ -529,7 +532,7 @@ export default function Admin() {
                   <small style={{ display: 'block', color: 'var(--ice)' }}>{v.provider}:{v.externalId} · таймкодов: {v.times.length}</small>
                 </div>
                 <div className="admin-actions">
-                  <button className="admin-mini" onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), clipUrl: v.clipUrl ?? '', sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) }); }}>Править</button>
+                  <button className="admin-mini" onClick={() => { setClipStart(''); setClipEnd(''); setVideoForm({ id: v.id, seasonId: s.id, provider: v.provider as 'vk' | 'yt', externalId: v.externalId, tag: v.tag, title: v.title, sub: v.sub, summary: v.summary ?? '', isHighlight: v.isHighlight, matchShots: v.matchShots ?? null, matchGoals: v.matchGoals ?? null, matchMinutes: v.matchMinutes ?? (v.matchTimePct != null ? Math.round((60 * v.matchTimePct) / 100) : null), sortOrder: v.sortOrder, times: v.times.map((t) => ({ seconds: t.seconds, label: t.label, sortOrder: t.sortOrder })) }); }}>Править</button>
                   <button className="admin-mini danger" onClick={() => { if (confirm('Удалить видео?')) deleteVideo.mutate({ token, id: v.id }, { onSuccess: () => flash('Видео удалено') }); }}>✕</button>
                 </div>
               </div>
@@ -564,17 +567,20 @@ export default function Admin() {
             </div>
             {!isDemoPlayer && (
               <div style={{ marginTop: 14, padding: 14, borderRadius: 12, border: '1px solid rgba(140,180,231,.2)' }}>
-                <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Нарезка лучших моментов (mp4)</p>
+                <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Нарезки лучших моментов (mp4)</p>
                 <p style={{ color: 'var(--ice)', fontSize: 12, marginBottom: 10 }}>
-                  Укажите фрагмент и либо загрузите видеофайл, либо нажмите «Скачать фрагмент из VK» — сервер сам скачает кусок трансляции, вырежет и покажет на странице как нарезку.
+                  Укажите фрагмент и либо загрузите видеофайл, либо нажмите «Скачать фрагмент из VK». Нарезки появятся на странице игрока отдельным разделом под трансляциями; сама трансляция не меняется. Можно несколько нарезок на один матч.
                 </p>
-                {videoForm.clipUrl ? (
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <video src={videoForm.clipUrl} controls style={{ width: 220, borderRadius: 10 }} />
-                    <a className="admin-mini" href={videoForm.clipUrl} download style={{ textDecoration: 'none' }}>Скачать на ПК</a>
-                    <button className="admin-mini danger" onClick={() => setVideoForm({ ...videoForm, clipUrl: '', isHighlight: false })}>Удалить нарезку</button>
-                  </div>
-                ) : (
+                {(d?.seasons.find((x) => x.id === videoForm.seasonId)?.clips ?? [])
+                  .filter((cp) => cp.videoId === videoForm.id)
+                  .map((cp) => (
+                    <div key={cp.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
+                      <video src={cp.clipUrl} controls style={{ width: 220, borderRadius: 10 }} />
+                      <a className="admin-mini" href={cp.clipUrl} download style={{ textDecoration: 'none' }}>Скачать на ПК</a>
+                      <button className="admin-mini danger" onClick={() => { if (confirm('Удалить нарезку?')) deleteClip.mutate({ token, id: cp.id }, { onSuccess: () => flash('Нарезка удалена') }); }}>Удалить</button>
+                    </div>
+                  ))}
+                {videoForm.id ? (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <input className="admin-input" style={{ width: 76 }} placeholder="0:00" value={clipStart}
                       onChange={(e) => setClipStart(e.target.value)} />
@@ -598,6 +604,8 @@ export default function Admin() {
                       </span>
                     )}
                   </div>
+                ) : (
+                  <p style={{ color: 'var(--ice)', fontSize: 12 }}>Сначала нажмите «Сохранить» — нарезки добавляются к уже сохранённому матчу.</p>
                 )}
               </div>
             )}

@@ -13,7 +13,7 @@ interface Stat { value: number; label: string; }
 interface Photo { id: string; url: string; caption: string; }
 interface CloudLink { label: string; url: string; }
 interface Achievement { id: string; title: string; detail: string; }
-interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; photos?: Photo[]; achievements?: Achievement[]; }
+interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; photos?: Photo[]; achievements?: Achievement[]; clips?: { id: string; clipUrl: string; title: string }[]; }
 interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; }
 
 const fallbackPlayer: Player = {
@@ -341,6 +341,7 @@ export default function Portfolio() {
     })),
     photos: (s.photos ?? []).map((ph) => ({ id: String(ph.id), url: ph.url, caption: ph.caption })),
     achievements: (s.achievements ?? []).map((a) => ({ id: String(a.id), title: a.title, detail: a.detail })),
+    clips: ((s as { clips?: { id: number; clipUrl: string; title: string }[] }).clips ?? []).map((c) => ({ id: String(c.id), clipUrl: c.clipUrl, title: c.title })),
   }))
     : fallbackSeasons;
 
@@ -363,6 +364,7 @@ export default function Portfolio() {
   const demoPaused = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
     (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 60 * 24 * 3600 * 1000);
   const [scrolled, setScrolled] = useState(false);
+  const [tvQr, setTvQr] = useState(false);
   useReveal(`${seasonId}:${videoSeasonId}:${query.data ? 1 : 0}:${query.isPending ? 0 : 1}`);
 
   useEffect(() => {
@@ -435,13 +437,14 @@ export default function Portfolio() {
   return (
     <div>
       {/* nav */}
-      <header className={scrolled ? 'scrolled' : ''}>
-        <div className="wrap">
+      <header className={scrolled ? 'scrolled' : ''}>        <div className="wrap">
           <a className="logo" href="#top"><span>#</span>{player.number} {player.name}</a>
           <nav>
             <a href="#player">Игрок</a>
             <a href="#stats">Статистика</a>
             <a href="#broadcasts">Трансляции</a>
+            {!player.isDemo && <a href="#clips">Нарезки</a>}
+            <a href="#tvqr" onClick={(e) => { e.preventDefault(); setTvQr(true); }}>На ТВ</a>
             <a href="/" className="nav-home" title="SportCV — портфолио юных хоккеистов">SportCV</a>
           </nav>
         </div>
@@ -576,6 +579,21 @@ export default function Portfolio() {
         </div>
       </section>
 
+      {/* clips: нарезки лучших моментов */}
+      {!player.isDemo && (videoSeason?.clips?.length ?? 0) > 0 && (
+        <section id="clips">
+          <div className="wrap">
+            <h2 className="font-display reveal">Нарезки <span>лучших моментов</span></h2>
+            <p className="lead reveal">Короткие ролики с ключевыми моментами матчей — лучшее за пару минут, без просмотра всей трансляции.</p>
+            <div className="videos-grid">
+              {videoSeason!.clips!.map((c) => (
+                <VideoCard key={`clip-${c.id}`} v={{ id: `clip-${c.id}`, clipUrl: c.clipUrl, tag: '', title: c.title, sub: `Сезон ${videoSeason!.label}` }} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* photos */}
       {!player.isDemo && ((season?.photos?.length ?? 0) > 0 || (player.cloudLinks?.length ?? 0) > 0) && (
         <>
@@ -665,6 +683,27 @@ export default function Portfolio() {
         </div>
         <p style={{ textAlign: 'center', marginTop: 36, fontSize: 12, color: 'rgba(140,180,231,.5)' }}>© 2026 Sportcv.ru — спортивное резюме юного игрока. <a href="/privacy" style={{ color: 'inherit' }}>Политика конфиденциальности</a></p>
       </footer>
+
+      {/* QR для Smart TV: наведите камеру телефона — страница откроется на ТВ за два клика */}
+      {tvQr && (
+        <div onClick={() => setTvQr(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(3,8,20,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div className="glass" onClick={(e) => e.stopPropagation()}
+            style={{ borderRadius: 24, padding: '34px 36px', textAlign: 'center', maxWidth: 380 }}>
+            <p className="font-display" style={{ fontSize: 22, margin: '0 0 6px' }}>Смотреть <span style={{ color: 'var(--bright)' }}>на ТВ</span></p>
+            <p style={{ color: 'var(--ice)', fontSize: 14, marginBottom: 18 }}>
+              Откройте браузер на Smart TV и введите короткий адрес:<br />
+              <b style={{ color: 'var(--bright)', fontSize: 16 }}>sportcv.ru/p/{slug}</b><br />
+              или наведите камеру телефона на QR — и перешлите ссылку.
+            </p>
+            <img src={`/api/player-qr?slug=${slug}`} alt="QR на страницу игрока" width={200} height={200}
+              style={{ borderRadius: 14, background: '#fff', padding: 8, border: '1px solid rgba(140,180,231,.25)' }} />
+            <div style={{ marginTop: 18 }}>
+              <button className="btn btn-ghost" style={{ fontSize: 14, padding: '8px 22px' }} onClick={() => setTvQr(false)}>Закрыть</button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

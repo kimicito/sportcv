@@ -161,7 +161,15 @@ app.post("/api/vk-clip", async (c) => {
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart", outPath], 600000);
       if (!cut.ok || !fs.existsSync(outPath)) throw new Error(`Обработка не удалась: ${cut.log}`);
       const clipUrl = `/uploads/${outName}`;
-      await db.update(videos).set({ clipUrl, isHighlight: true }).where(eq(videos.id, videoId));
+      const { clips } = await import("@db/schema");
+      const existing = await db.select().from(clips).where(eq(clips.videoId, videoId));
+      await db.insert(clips).values({
+        videoId, seasonId: video.seasonId, playerId: player?.id ?? 0,
+        title: video.title, clipUrl, sortOrder: existing.length,
+      });
+      // заявки семьи по этому матчу закрываем
+      const { clipRequests } = await import("@db/schema");
+      await db.update(clipRequests).set({ status: "done" }).where(eq(clipRequests.videoId, videoId));
       vkClipJobs.set(jobId, { status: "done", url: clipUrl });
       await sendMail(notify, `Sportcv: нарезка готова — ${player?.name ?? slug}`,
         `Матч: ${video.title}\nФайл: https://sportcv.ru${clipUrl}\nСтраница: https://sportcv.ru/p/${slug}`);

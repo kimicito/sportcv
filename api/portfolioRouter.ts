@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "./middleware";
 import { getDb } from "./queries/connection";
-import { players, seasons, stats, videos, videoTimestamps, photos, achievements, playerTokens } from "@db/schema";
+import { players, seasons, stats, videos, videoTimestamps, photos, achievements, playerTokens, clips, clipRequests } from "@db/schema";
 import { randomBytes } from "crypto";
 import { sendMail } from "./lib/mail";
 import { eq, asc, and } from "drizzle-orm";
@@ -64,7 +64,9 @@ async function portfolioPayload(playerId: number) {
     }
     const photoRows = await db.select().from(photos).where(eq(photos.seasonId, s.id)).orderBy(asc(photos.sortOrder));
     const achRows = await db.select().from(achievements).where(eq(achievements.seasonId, s.id)).orderBy(asc(achievements.sortOrder));
-    result.push({ ...s, stats: statRows, videos: vids, photos: photoRows, achievements: achRows });
+    // Нарезки лучших моментов — отдельный раздел, только у платных страниц
+    const clipRows = player.isDemo ? [] : await db.select().from(clips).where(eq(clips.seasonId, s.id)).orderBy(asc(clips.sortOrder));
+    result.push({ ...s, stats: statRows, videos: vids, photos: photoRows, achievements: achRows, clips: clipRows });
   }
   let cloudLinks: { label: string; url: string }[] = [];
   try { cloudLinks = player.cloudLinks ? JSON.parse(player.cloudLinks) : []; } catch { cloudLinks = []; }
@@ -308,7 +310,6 @@ export const portfolioRouter = createRouter({
       externalId: z.string(),
       tag: z.string(), title: z.string(), sub: z.string(),
       isHighlight: z.boolean(),
-      clipUrl: z.string().default(""),
       summary: z.string().default(""),
       matchShots: z.number().nullable().default(null),
       matchGoals: z.number().nullable().default(null),
@@ -327,7 +328,7 @@ export const portfolioRouter = createRouter({
       const data = {
         seasonId: input.seasonId, provider: input.provider, externalId: input.externalId,
         tag: input.tag, title: input.title, sub: input.sub,
-        isHighlight: input.isHighlight, clipUrl: input.clipUrl || null, sortOrder: input.sortOrder,
+        isHighlight: input.isHighlight, sortOrder: input.sortOrder,
         summary: input.summary || null,
         matchShots: input.matchShots, matchGoals: input.matchGoals,
         matchSavePct: derived.savePct, matchTimePct: derived.timePct,
@@ -356,8 +357,65 @@ export const portfolioRouter = createRouter({
       const db = getDb();
       const [vid] = await db.select().from(videos).where(eq(videos.id, input.id));
       await db.delete(videoTimestamps).where(eq(videoTimestamps.videoId, input.id));
+      await db.delete(clips).where(eq(clips.videoId, input.id));
       await db.delete(videos).where(eq(videos.id, input.id));
       if (vid) await recomputeSeason(vid.seasonId);
+      return { ok: true };
+    }),
+
+  // Admin: добавить нарезку к матчу (clipUrl уже лежит в uploads — после /api/upload-clip или /api/vk-clip)
+  addClip: publicQuery
+    .input(z.object({
+      token: z.string(),
+      videoId: z.number(),
+      title: z.string().default(""),
+      clipUrl: z.string(),
+    }))
+    .mutation(async ({ input }) => {
+      checkAdmin(input.token);
+      const db = getDb();
+      const video = (await db.select().from(videos).where(eq(videos.id, input.videoId)))[0];
+      if (!video) throw new Error("Матч не найден");
+      const season = (await db.select().from(seasons).where(eq(seasons.id, video.seasonId)))[0];
+      const existing = await db.select().from(clips).where(eq(clips.videoId, input.videoId));
+      const [{ id }] = await db.insert(clips).values({
+        videoId: input.videoId, seasonId: video.seasonId, playerId: season?.playerId ?? 0,
+        title: input.title || video.title, clipUrl: input.clipUrl, sortOrder: existing.length,
+      }).$returningId();
+      return { id };
+    }),
+
+  // Admin: удалить нарезку
+  deleteClip: publicQuery
+    .input(z.object({ token: z.string(), id: z.number() }))
+    .mutation(async ({ input }) => {
+      checkAdmin(input.token);
+      const db = getDb();
+      await db.delete(clips).where(eq(clips.id, input.id));
+      return { ok: true };
+    }),
+
+  // Family: заявка на нарезку лучших моментов (платные страницы)
+  familyRequestClip: publicQuery
+    .input(z.object({
+      slug: z.string(),
+      key: z.string(),
+      videoId: z.number(),
+      comment: z.string().default(""),
+    }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.slug, input.slug)))[0];
+      if (!player) throw new Error("Страница не найдена");
+      const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
+      if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна");
+      if (player.isDemo) throw new Error("Заявки доступны после перехода на полную версию");
+      const video = (await db.select().from(videos).where(eq(videos.id, input.videoId)))[0];
+      if (!video) throw new Error("Матч не найден");
+      await db.insert(clipRequests).values({ playerId: player.id, videoId: input.videoId, comment: input.comment });
+      const notify = process.env.NOTIFY_EMAIL || "ask@sportcv.ru";
+      await sendMail(notify, `Sportcv: заявка на нарезку — ${player.name}`,
+        `Игрок: ${player.name} (sportcv.ru/p/${player.slug})\nМатч: ${video.title}\nСсылка VK: https://vkvideo.ru/video${video.externalId}\nПожелания семьи: ${input.comment || "не указаны"}\n\nАдминка: https://sportcv.ru/admin`);
       return { ok: true };
     }),
 
@@ -471,11 +529,20 @@ export const portfolioRouter = createRouter({
       // Платная страница: семья заполняет карточку полностью — отдаём анкету, фото и достижения
       let photosOut: { id: number; seasonId: number; url: string; caption: string }[] = [];
       let achOut: { id: number; seasonId: number; title: string; detail: string }[] = [];
+      let videosOut: { id: number; seasonId: number; title: string }[] = [];
+      let clipRequestsOut: number[] = []; // videoId матчей, по которым уже есть заявка
       if (!player.isDemo) {
         photosOut = await db.select({ id: photos.id, seasonId: photos.seasonId, url: photos.url, caption: photos.caption })
           .from(photos).where(eq(photos.playerId, player.id)).orderBy(asc(photos.sortOrder));
         achOut = await db.select({ id: achievements.id, seasonId: achievements.seasonId, title: achievements.title, detail: achievements.detail })
           .from(achievements).where(eq(achievements.playerId, player.id)).orderBy(asc(achievements.sortOrder));
+        for (const s of seasonRows) {
+          const vids = await db.select({ id: videos.id, seasonId: videos.seasonId, title: videos.title })
+            .from(videos).where(eq(videos.seasonId, s.id)).orderBy(asc(videos.sortOrder));
+          videosOut.push(...vids);
+        }
+        const reqs = await db.select().from(clipRequests).where(eq(clipRequests.playerId, player.id));
+        clipRequestsOut = reqs.filter((r) => r.status === "new").map((r) => r.videoId);
       }
       return {
         name: player.name, isDemo: player.isDemo, positionType: player.positionType,
@@ -485,7 +552,7 @@ export const portfolioRouter = createRouter({
           born: player.born, grip: player.grip, year: player.year, motto: player.motto,
           championship: player.championship, photoUrl: player.photoUrl, cloudLinks,
         },
-        photos: photosOut, achievements: achOut,
+        photos: photosOut, achievements: achOut, videos: videosOut, clipRequests: clipRequestsOut,
       };
     }),
 

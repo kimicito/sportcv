@@ -86,6 +86,26 @@ export const photos = mysqlTable("photos", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const clips = mysqlTable("clips", {
+  id: serial("id").primaryKey(),
+  videoId: bigint("videoId", { mode: "number", unsigned: true }).notNull(), // матч, из которого вырезано
+  seasonId: bigint("seasonId", { mode: "number", unsigned: true }).notNull(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  title: varchar("title", { length: 255 }).notNull().default(""), // подпись нарезки (обычно название матча)
+  clipUrl: varchar("clipUrl", { length: 512 }).notNull(), // mp4 на нашем сервере
+  sortOrder: int("sortOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const clipRequests = mysqlTable("clip_requests", {
+  id: serial("id").primaryKey(),
+  playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull(),
+  videoId: bigint("videoId", { mode: "number", unsigned: true }).notNull(),
+  comment: text("comment").notNull().default(""), // пожелания семьи: таймкоды, моменты
+  status: varchar("status", { length: 20 }).notNull().default("new"), // new | done
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export const playerTokens = mysqlTable("player_tokens", {
   id: serial("id").primaryKey(),
   playerId: bigint("playerId", { mode: "number", unsigned: true }).notNull().unique(),
@@ -114,3 +134,5 @@ export type Video = typeof videos.$inferSelect;
 export type VideoTimestamp = typeof videoTimestamps.$inferSelect;
 export type Photo = typeof photos.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
+export type Clip = typeof clips.$inferSelect;
+export type ClipRequest = typeof clipRequests.$inferSelect;

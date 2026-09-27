@@ -171,6 +171,17 @@ async function runDigest() {
     lines.push("", `Видео, добавленные семьями (всего: ${familyVideos.length}) — ждут таймкоды и разбор:`);
     for (const v of familyVideos) lines.push(`  • ${v.player}: ${v.title}`);
   }
+  const { clipRequests } = await import("@db/schema");
+  const pendingClips = await db
+    .select({ id: clipRequests.id, comment: clipRequests.comment, player: players.name, match: videos.title, createdAt: clipRequests.createdAt })
+    .from(clipRequests)
+    .innerJoin(players, eq(clipRequests.playerId, players.id))
+    .innerJoin(videos, eq(clipRequests.videoId, videos.id))
+    .where(eq(clipRequests.status, "new"));
+  if (pendingClips.length) {
+    lines.push("", `Заявки на нарезку лучших моментов (${pendingClips.length}):`);
+    for (const r of pendingClips) lines.push(`  • ${r.player}: «${r.match}»${r.comment ? ` — ${r.comment}` : ""}`);
+  }
   lines.push("", "Админка: https://sportcv.ru/admin");
 
   const ok = await sendMail(NOTIFY, `Sportcv: сводка за ${today}`, lines.join("\n"));
