@@ -571,6 +571,7 @@ export default function Admin() {
                 {videoForm.clipUrl ? (
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                     <video src={videoForm.clipUrl} controls style={{ width: 220, borderRadius: 10 }} />
+                    <a className="admin-mini" href={videoForm.clipUrl} download style={{ textDecoration: 'none' }}>Скачать на ПК</a>
                     <button className="admin-mini danger" onClick={() => setVideoForm({ ...videoForm, clipUrl: '', isHighlight: false })}>Удалить нарезку</button>
                   </div>
                 ) : (
