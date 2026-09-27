@@ -11,8 +11,12 @@ export async function sendMail(to: string, subject: string, text: string) {
   try {
     const nodemailer = await import("nodemailer");
     const transport = nodemailer.createTransport(url);
+    // MAIL FROM берём из логина SMTP_URL — он гарантированно существует у провайдера.
+    // SMTP_FROM используем только как красивое имя; угловые скобки в .env ломают адрес.
+    const login = decodeURIComponent(new URL(url).username);
+    const fromName = (process.env.SMTP_FROM || "Sportcv.ru").replace(/<[^>]*>/g, "").trim();
     await transport.sendMail({
-      from: process.env.SMTP_FROM || "Sportcv.ru <supplychains@mail.ru>",
+      from: `${fromName} <${login}>`,
       to,
       subject,
       text,
