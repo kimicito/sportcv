@@ -82,6 +82,109 @@ app.post("/api/upload-clip", async (c) => {
   return c.json({ url: `/uploads/${outName}` });
 });
 
+// --- Нарезка из VK: скачать фрагмент трансляции и сохранить как mp4 (только админ) ---
+// POST /api/vk-clip?token=...&videoId=...&start=м:сс&end=м:сс  -> { jobId }
+// GET  /api/vk-clip-status?token=...&id=...                    -> { status, url?, error? }
+// Скачивание идёт в фоне (трансляции длинные), статус опрашивается отдельно;
+// по завершении письмо уходит на NOTIFY_EMAIL.
+const vkClipJobs = new Map<string, { status: "running" | "done" | "error"; url?: string; error?: string }>();
+
+function parseTimecode(s: string): number {
+  const m = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]?\d)$/.exec(s.trim());
+  if (m) return (m[1] ? Number(m[1]) * 3600 : 0) + Number(m[2]) * 60 + Number(m[3]);
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+app.post("/api/vk-clip", async (c) => {
+  if ((c.req.query("token") ?? "") !== env.adminToken) return c.json({ error: "Неверный токен" }, 401);
+  const videoId = Number(c.req.query("videoId") ?? "");
+  if (!Number.isFinite(videoId)) return c.json({ error: "Нужен videoId" }, 400);
+  const start = parseTimecode(c.req.query("start") ?? "");
+  const end = parseTimecode(c.req.query("end") ?? "");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    return c.json({ error: "Укажите начало и конец в формате м:сс (конец позже начала)" }, 400);
+  if (end - start > 600) return c.json({ error: "Нарезка длиннее 10 минут — сократите фрагмент" }, 400);
+  if ([...vkClipJobs.values()].some((j) => j.status === "running"))
+    return c.json({ error: "Уже идёт другая нарезка — дождитесь её завершения" }, 429);
+
+  const { getDb } = await import("./queries/connection");
+  const { videos, seasons, players } = await import("@db/schema");
+  const { eq } = await import("drizzle-orm");
+  const db = getDb();
+  const video = (await db.select().from(videos).where(eq(videos.id, videoId)))[0];
+  if (!video) return c.json({ error: "Видео не найдено" }, 404);
+  if (video.provider !== "vk") return c.json({ error: "Скачивание работает только для VK-видео" }, 400);
+  const season = (await db.select().from(seasons).where(eq(seasons.id, video.seasonId)))[0];
+  const player = season ? (await db.select().from(players).where(eq(players.id, season.playerId)))[0] : null;
+  const slug = (player?.slug ?? "clip").replace(/[^a-z0-9-]/g, "");
+  const vkUrl = `https://vkvideo.ru/video${video.externalId}`;
+
+  const jobId = String(Date.now());
+  vkClipJobs.set(jobId, { status: "running" });
+  // освежаем карту, чтобы не копилась
+  if (vkClipJobs.size > 20) {
+    const first = vkClipJobs.keys().next().value;
+    if (first) vkClipJobs.delete(first);
+  }
+
+  (async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const os = await import("os");
+    const { execFile } = await import("child_process");
+    const { sendMail } = await import("./lib/mail");
+    const notify = process.env.NOTIFY_EMAIL || "ask@sportcv.ru";
+    const tmp = path.join(os.tmpdir(), `vkclip-${jobId}.mp4`);
+    const outName = `${slug}-hl-${jobId}.mp4`;
+    const dir = path.resolve("./dist/public/uploads");
+    fs.mkdirSync(dir, { recursive: true });
+    const outPath = path.join(dir, outName);
+    const run = (cmd: string, args: string[], timeout: number) =>
+      new Promise<{ ok: boolean; log: string }>((resolve) => {
+        execFile(cmd, args, { timeout, maxBuffer: 8 * 1024 * 1024 }, (err, _so, se) =>
+          resolve({ ok: !err, log: String(se ?? "").slice(-1500) }));
+      });
+    try {
+      // 1) скачиваем только нужный фрагмент (yt-dlp режет через ffmpeg)
+      const dl = await run("yt-dlp", [
+        "--no-playlist", "--no-warnings",
+        "-f", "bv*[height<=720]+ba/b[height<=720]/best",
+        "--download-sections", `*${start}-${end}`,
+        "--force-keyframes-at-cuts",
+        "--remux-video", "mp4",
+        "-o", tmp, vkUrl,
+      ], 900000);
+      if (!dl.ok || !fs.existsSync(tmp)) throw new Error(`Скачивание не удалось: ${dl.log || "нет файла"}`);
+      // 2) нормализуем в mp4 для всех браузеров
+      const cut = await run("ffmpeg", ["-y", "-i", tmp,
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-movflags", "+faststart", outPath], 600000);
+      if (!cut.ok || !fs.existsSync(outPath)) throw new Error(`Обработка не удалась: ${cut.log}`);
+      const clipUrl = `/uploads/${outName}`;
+      await db.update(videos).set({ clipUrl, isHighlight: true }).where(eq(videos.id, videoId));
+      vkClipJobs.set(jobId, { status: "done", url: clipUrl });
+      await sendMail(notify, `Sportcv: нарезка готова — ${player?.name ?? slug}`,
+        `Матч: ${video.title}\nФайл: https://sportcv.ru${clipUrl}\nСтраница: https://sportcv.ru/p/${slug}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      vkClipJobs.set(jobId, { status: "error", error: msg });
+      await sendMail(notify, `Sportcv: ошибка нарезки — ${player?.name ?? slug}`,
+        `Матч: ${video.title}\nСсылка: ${vkUrl}\nОшибка: ${msg}`).catch(() => {});
+    } finally {
+      try { fs.unlinkSync(tmp); } catch { /* noop */ }
+    }
+  })().catch((e) => console.error("[vk-clip]", e));
+
+  return c.json({ jobId });
+});
+
+app.get("/api/vk-clip-status", (c) => {
+  if ((c.req.query("token") ?? "") !== env.adminToken) return c.json({ error: "Неверный токен" }, 401);
+  const job = vkClipJobs.get(c.req.query("id") ?? "");
+  if (!job) return c.json({ error: "Задача не найдена" }, 404);
+  return c.json(job);
+});
+
 // Family photo upload: POST /api/upload-family-photo?slug=...&key=... (body = image bytes)
 // По семейной ссылке, только для платных страниц.
 app.post("/api/upload-family-photo", async (c) => {

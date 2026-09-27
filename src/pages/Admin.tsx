@@ -95,6 +95,31 @@ export default function Admin() {
     } catch (e: any) { flash(e.message || 'Ошибка загрузки'); }
     setClipBusy(false);
   };
+  const [vkJob, setVkJob] = useState<{ id: string; status: 'running' | 'done' | 'error'; error?: string } | null>(null);
+  const vkClip = async () => {
+    if (!videoForm?.id) return flash('Сначала сохраните видео, потом запускайте нарезку');
+    const toSec = (s: string) => { const m = /^(\d{1,3}):([0-5]?\d)$/.exec(s.trim()); if (m) return Number(m[1]) * 60 + Number(m[2]); const n = Number(s); return Number.isFinite(n) ? n : NaN; };
+    const st = toSec(clipStart || '0'), en = toSec(clipEnd);
+    if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st) return flash('Укажите начало и конец нарезки в формате м:сс (конец позже начала)');
+    try {
+      const r = await fetch(`/api/vk-clip?token=${encodeURIComponent(token)}&videoId=${videoForm.id}&start=${encodeURIComponent(clipStart || '0')}&end=${encodeURIComponent(clipEnd)}`, { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Не удалось запустить');
+      setVkJob({ id: j.jobId, status: 'running' });
+      flash('Скачивание запущено. Обычно 2–5 минут — можно заниматься другими делами, по готовности придёт письмо.');
+      const poll = async () => {
+        const sr = await fetch(`/api/vk-clip-status?token=${encodeURIComponent(token)}&id=${j.jobId}`);
+        const sj = await sr.json();
+        if (sj.status === 'running') { setTimeout(poll, 10000); return; }
+        setVkJob({ id: j.jobId, status: sj.status, error: sj.error });
+        if (sj.status === 'done' && sj.url) {
+          setVideoForm((vf) => (vf ? { ...vf, clipUrl: sj.url as string, isHighlight: true } : vf));
+          flash('Нарезка из VK готова и прикреплена к видео');
+        } else if (sj.status === 'error') flash('Ошибка нарезки: ' + (sj.error || 'неизвестная'));
+      };
+      setTimeout(poll, 10000);
+    } catch (e: any) { flash(e.message || 'Ошибка'); }
+  };
   const [photoCaption, setPhotoCaption] = useState('');
   const [achForms, setAchForms] = useState<Record<string, { title: string; detail: string }>>({});
   const achFormFor = (sid: number | string) => achForms[String(sid)] ?? { title: '', detail: '' };
@@ -541,7 +566,7 @@ export default function Admin() {
               <div style={{ marginTop: 14, padding: 14, borderRadius: 12, border: '1px solid rgba(140,180,231,.2)' }}>
                 <p style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>Нарезка лучших моментов (mp4)</p>
                 <p style={{ color: 'var(--ice)', fontSize: 12, marginBottom: 10 }}>
-                  Загрузите видеофайл и укажите фрагмент — сервер сам вырежет его и покажет на странице как нарезку.
+                  Укажите фрагмент и либо загрузите видеофайл, либо нажмите «Скачать фрагмент из VK» — сервер сам скачает кусок трансляции, вырежет и покажет на странице как нарезку.
                 </p>
                 {videoForm.clipUrl ? (
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -560,6 +585,17 @@ export default function Admin() {
                       <input type="file" accept="video/*" style={{ display: 'none' }} disabled={clipBusy}
                         onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadClip(f); e.target.value = ''; }} />
                     </label>
+                    {videoForm.provider === 'vk' && videoForm.externalId && (
+                      <button className="btn btn-ghost" style={{ padding: '8px 16px', fontSize: 13 }} disabled={vkJob?.status === 'running'}
+                        onClick={vkClip}>
+                        {vkJob?.status === 'running' ? 'Скачивается…' : 'Скачать фрагмент из VK'}
+                      </button>
+                    )}
+                    {vkJob && vkJob.status !== 'done' && (
+                      <span style={{ fontSize: 12, color: vkJob.status === 'error' ? '#ff9d9d' : 'var(--ice)' }}>
+                        {vkJob.status === 'running' ? 'Идёт скачивание и нарезка, 2–5 минут' : `Ошибка: ${vkJob.error || ''}`}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
