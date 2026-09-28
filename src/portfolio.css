@@ -272,3 +272,6 @@ footer a{text-decoration:underline;color:var(--ice)}
 .vmatch-stats{margin-top:12px}
 .vinfo .times{margin-top:14px}
 .vinfo .episodes{margin-top:16px}
+
+/* нижний отступ внутри карточки видео: кнопки-раскрывалки не прижимаются к нижней кромке */
+.vinfo{padding-bottom:16px}
