@@ -266,3 +266,9 @@ footer a{text-decoration:underline;color:var(--ice)}
 .vinfo p{font-size:15px}
 .vplay span{width:46px;height:46px}
 .videos-grid{gap:16px}
+
+/* отступы: плашки «Статистика матча» / «Таймкоды» не прижимаются к видео и к сетке цифр */
+.vmatch-row{margin-top:18px}
+.vmatch-stats{margin-top:12px}
+.vinfo .times{margin-top:14px}
+.vinfo .episodes{margin-top:16px}
