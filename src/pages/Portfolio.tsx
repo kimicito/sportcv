@@ -3,6 +3,8 @@ import { useParams } from 'react-router';
 import '../portfolio.css';
 import heroImg from '../assets/hero.jpg';
 import heroFieldImg from '../assets/hero-field.jpg';
+import heroFootballImg from '../assets/hero-football.jpg';
+import heroFootballGoalieImg from '../assets/hero-football-goalie.jpg';
 import playerImg from '../assets/player.jpg';
 import { trpc } from '@/providers/trpc';
 
@@ -14,7 +16,7 @@ interface Photo { id: string; url: string; caption: string; }
 interface CloudLink { label: string; url: string; }
 interface Achievement { id: string; title: string; detail: string; }
 interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; photos?: Photo[]; achievements?: Achievement[]; clips?: { id: string; clipUrl: string; title: string }[]; }
-interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; }
+interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; sport?: string; }
 
 const fallbackPlayer: Player = {
   name: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
@@ -126,7 +128,7 @@ function Counter({ value }: { value: number }) {
 }
 
 /* ===== video card ===== */
-function VideoCard({ v }: { v: Video }) {
+function VideoCard({ v, sport, positionType }: { v: Video; sport?: string; positionType?: string }) {
   const [playing, setPlaying] = useState<null | { t?: number }>(null);
   const [showTimes, setShowTimes] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -281,9 +283,9 @@ function VideoCard({ v }: { v: Video }) {
         )}
         {hasMatchStats && showStats && (
           <div className="vmatch-stats">
-            {v.matchShots != null && <span className="vmatch-stat"><b>{v.matchShots}</b>броски в створ</span>}
-            {v.matchGoals != null && <span className="vmatch-stat"><b>{v.matchGoals}</b>голы</span>}
-            {v.matchSavePct != null && <span className="vmatch-stat"><b>{v.matchSavePct}%</b>отражённых</span>}
+            {v.matchShots != null && <span className="vmatch-stat"><b>{v.matchShots}</b>{positionType === 'field' ? 'голы' : (sport === 'football' ? 'удары в створ' : 'броски в створ')}</span>}
+            {v.matchGoals != null && <span className="vmatch-stat"><b>{v.matchGoals}</b>{positionType === 'field' ? 'передачи' : 'пропущено'}</span>}
+            {v.matchSavePct != null && <span className="vmatch-stat"><b>{v.matchSavePct}%</b>{sport === 'football' ? 'отбитых' : 'отражённых'}</span>}
             {v.matchTimePct != null && <span className="vmatch-stat"><b>{v.matchTimePct}%</b>времени на поле</span>}
           </div>
         )}
@@ -452,7 +454,7 @@ export default function Portfolio() {
 
       {/* hero */}
       <section className="hero" id="top">
-        <img className="hero-bg" src={player.positionType === 'field' ? heroFieldImg : heroImg} alt={player.positionType === 'field' ? 'Полевой игрок в атаке' : 'Вратарь в воротах'} />
+        <img className="hero-bg" src={player.sport === 'football' ? (player.positionType === 'field' ? heroFootballImg : heroFootballGoalieImg) : (player.positionType === 'field' ? heroFieldImg : heroImg)} alt={player.positionType === 'field' ? 'Полевой игрок в атаке' : 'Вратарь в воротах'} />
         <div className="wrap">
           <div className="hero-photo reveal">
             <img src={player.photoUrl || playerImg} alt="Фото игрока" />
@@ -561,7 +563,7 @@ export default function Portfolio() {
           <p className="lead reveal">Все трансляции матчей собраны в одном месте — смотрите прямо здесь и делитесь с родными и друзьями. Таймкоды под видео помогут найти момент с участием игрока.</p>
           {(videoSeason?.videos?.length ?? 0) > 0 ? (
             <div className="videos-grid">
-              {videoSeason!.videos!.map((v) => <VideoCard key={v.id} v={v} />)}
+              {videoSeason!.videos!.map((v) => <VideoCard key={v.id} v={v} sport={player.sport} positionType={player.positionType} />)}
             </div>
           ) : (
             <div className="glass reveal" style={{ borderRadius: 20, padding: '36px 28px', textAlign: 'center', color: 'var(--ice)' }}>
@@ -587,7 +589,7 @@ export default function Portfolio() {
             <p className="lead reveal">Короткие ролики с ключевыми моментами матчей — лучшее за пару минут, без просмотра всей трансляции.</p>
             <div className="videos-grid">
               {videoSeason!.clips!.map((c) => (
-                <VideoCard key={`clip-${c.id}`} v={{ id: `clip-${c.id}`, clipUrl: c.clipUrl, tag: '', title: c.title, sub: `Сезон ${videoSeason!.label}` }} />
+                <VideoCard key={`clip-${c.id}`} v={{ id: `clip-${c.id}`, clipUrl: c.clipUrl, tag: '', title: c.title, sub: `Сезон ${videoSeason!.label}` }} sport={player.sport} positionType={player.positionType} />
               ))}
             </div>
           </div>

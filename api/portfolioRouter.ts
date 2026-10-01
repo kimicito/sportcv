@@ -13,14 +13,15 @@ function seasonYear(label: string): number {
   return m ? Number(m[1]) : 9999;
 }
 
-// Пересчёт сезона с учётом амплуа игрока (вратарь/полевой)
+// Пересчёт сезона с учётом вида спорта и амплуа игрока
 async function recomputeSeason(seasonId: number) {
   const db = getDb();
   const season = (await db.select().from(seasons).where(eq(seasons.id, seasonId)))[0];
   if (!season) return;
   const player = (await db.select().from(players).where(eq(players.id, season.playerId)))[0];
-  if (player?.positionType === "goalie") await recomputeGoalieSeason(seasonId);
-  else await recomputeFieldSeason(seasonId);
+  const sport = player?.sport ?? "hockey";
+  if (player?.positionType === "goalie") await recomputeGoalieSeason(seasonId, sport);
+  else await recomputeFieldSeason(seasonId, sport);
   // Авто-строка «Обновлено … · после матча …» по последнему матчу со статистикой
   const vids = await db.select().from(videos).where(eq(videos.seasonId, seasonId));
   const withStats = vids.filter((v) => v.matchShots != null || v.matchGoals != null);
@@ -85,7 +86,7 @@ function goalieDerived(shots: number | null, goals: number | null, minutes: numb
 
 // Вратарь: пересчитывает сезонные показатели из поматчевой статистики видео сезона
 // и записывает их в stats. Вызывается после каждого изменения видео.
-async function recomputeGoalieSeason(seasonId: number) {
+async function recomputeGoalieSeason(seasonId: number, sport: string = "hockey") {
   const db = getDb();
   const vids = await db.select().from(videos).where(eq(videos.seasonId, seasonId));
   const withStats = vids.filter((v) => v.matchShots != null || v.matchGoals != null || v.matchTimePct != null);
@@ -98,12 +99,19 @@ async function recomputeGoalieSeason(seasonId: number) {
   const timePct = timePcts.length ? Math.round(timePcts.reduce((a, b) => a + b, 0) / timePcts.length) : 0;
   const minsArr = withStats.map((v) => v.matchMinutes).filter((x): x is number => x != null);
   const minutes = minsArr.length ? minsArr.reduce((a, b) => a + b, 0) : Math.round(games * 60 * (timePct / 100));
-  const computed: Record<string, number> = {
-    "Игры": games,
-    "% отраженных": savePct,
-    "% времени на площадке": timePct,
-    "Минут на площадке": minutes,
-  };
+  const computed: Record<string, number> = sport === "football"
+    ? {
+        "Игры": games,
+        "Пропущено голов": goals,
+        "Сейвы": Math.max(0, shots - goals),
+        "Сухие матчи": withStats.filter((v) => (v.matchGoals ?? 0) === 0 && (v.matchShots != null || v.matchGoals != null)).length,
+      }
+    : {
+        "Игры": games,
+        "% отраженных": savePct,
+        "% времени на площадке": timePct,
+        "Минут на площадке": minutes,
+      };
   const existing = await db.select().from(stats).where(eq(stats.seasonId, seasonId)).orderBy(asc(stats.sortOrder));
   if (!existing.length) {
     let i = 0;
@@ -120,7 +128,7 @@ async function recomputeGoalieSeason(seasonId: number) {
 }
 
 // Полевой игрок: пересчитывает сезонные показатели из поматчевой статистики (голы/передачи от семьи)
-async function recomputeFieldSeason(seasonId: number) {
+async function recomputeFieldSeason(seasonId: number, sport: string = "hockey") {
   const db = getDb();
   const vids = await db.select().from(videos).where(eq(videos.seasonId, seasonId));
   const withStats = vids.filter((v) => v.matchShots != null || v.matchGoals != null);
@@ -129,7 +137,9 @@ async function recomputeFieldSeason(seasonId: number) {
   const scored = withStats.reduce((a, v) => a + (v.matchShots ?? 0), 0);
   const assists = withStats.reduce((a, v) => a + (v.matchGoals ?? 0), 0);
   const points = scored + assists;
-  const want: [string, number][] = [["Игры", games], ["Голы", scored], ["Передачи", assists], ["Очки", points]];
+  const want: [string, number][] = sport === "football"
+    ? [["Игры", games], ["Голы", scored], ["Передачи", assists]]
+    : [["Игры", games], ["Голы", scored], ["Передачи", assists], ["Очки", points]];
   const existing = await db.select().from(stats).where(eq(stats.seasonId, seasonId));
   let order = 0;
   for (const [label, value] of want) {
@@ -205,7 +215,7 @@ export const portfolioRouter = createRouter({
         name: input.name,
         sport: input.sport,
         positionType: input.positionType,
-        position: defaultPositionLabel(input.positionType),
+        position: defaultPositionLabel(input.positionType, input.sport),
       }).$returningId();
       // первый сезон с шаблонными показателями
       const [{ id: seasonId }] = await db.insert(seasons).values({
@@ -298,6 +308,31 @@ export const portfolioRouter = createRouter({
       await db.delete(stats).where(eq(stats.seasonId, input.id));
       await db.delete(seasons).where(eq(seasons.id, input.id));
       return { ok: true };
+    }),
+
+  // Admin: удалить профиль игрока целиком (сезоны, видео, таймкоды, нарезки, фото, достижения, токены)
+  deletePlayer: publicQuery
+    .input(z.object({ token: z.string(), id: z.number() }))
+    .mutation(async ({ input }) => {
+      checkAdmin(input.token);
+      const db = getDb();
+      const player = (await db.select().from(players).where(eq(players.id, input.id)))[0];
+      if (!player) throw new Error("Игрок не найден");
+      const playerSeasons = await db.select().from(seasons).where(eq(seasons.playerId, input.id));
+      for (const s of playerSeasons) {
+        const vids = await db.select().from(videos).where(eq(videos.seasonId, s.id));
+        for (const v of vids) await db.delete(videoTimestamps).where(eq(videoTimestamps.videoId, v.id));
+        await db.delete(videos).where(eq(videos.seasonId, s.id));
+        await db.delete(stats).where(eq(stats.seasonId, s.id));
+      }
+      await db.delete(seasons).where(eq(seasons.playerId, input.id));
+      await db.delete(clips).where(eq(clips.playerId, input.id));
+      await db.delete(clipRequests).where(eq(clipRequests.playerId, input.id));
+      await db.delete(photos).where(eq(photos.playerId, input.id));
+      await db.delete(achievements).where(eq(achievements.playerId, input.id));
+      await db.delete(playerTokens).where(eq(playerTokens.playerId, input.id));
+      await db.delete(players).where(eq(players.id, input.id));
+      return { ok: true, name: player.name };
     }),
 
   // Admin: upsert video (with timestamps)
@@ -545,7 +580,7 @@ export const portfolioRouter = createRouter({
         clipRequestsOut = reqs.filter((r) => r.status === "new").map((r) => r.videoId);
       }
       return {
-        name: player.name, isDemo: player.isDemo, positionType: player.positionType,
+        name: player.name, isDemo: player.isDemo, positionType: player.positionType, sport: player.sport,
         seasons: seasonRows.map((s) => ({ id: s.id, label: s.label })),
         card: player.isDemo ? null : {
           number: player.number, position: player.position, club: player.club, team: player.team,

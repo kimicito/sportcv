@@ -3,7 +3,7 @@ import '../portfolio.css';
 import './admin.css';
 import { trpc } from '@/providers/trpc';
 import { errText } from '@/lib/errText';
-import { SPORTS, POSITION_TYPES, statTemplate } from '@contracts/statTemplates';
+import { SPORTS, POSITION_TYPES, statTemplate, autoStats, matchStatLabels } from '@contracts/statTemplates';
 
 type StatRow = { label: string; value: number; sortOrder: number };
 type TimeRow = { seconds: number; label: string; sortOrder: number };
@@ -45,8 +45,13 @@ export default function Admin() {
   const deleteVideo = trpc.portfolio.deleteVideo.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
   const addClip = trpc.portfolio.addClip.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
   const deleteClip = trpc.portfolio.deleteClip.useMutation({ onSuccess: () => utils.portfolio.get.invalidate() });
+  const deletePlayer = trpc.portfolio.deletePlayer.useMutation({
+    onSuccess: (r) => { utils.portfolio.listPlayers.invalidate(); setSlug(''); flash(`Профиль ${r?.name ?? ''} удалён`); },
+    onError: (e) => flash(errText(e)),
+  });
 
   const [msg, setMsg] = useState('');
+  const [filter, setFilter] = useState('');
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 3000); };
 
   const login = async () => {
@@ -175,6 +180,10 @@ export default function Admin() {
   }
 
   const players = playersQuery.data ?? [];
+  const q = filter.trim().toLowerCase();
+  const filteredPlayers = q
+    ? players.filter((p) => [p.name, p.slug, p.club, p.team, p.year].some((v) => String(v ?? '').toLowerCase().includes(q)))
+    : players;
   const savePlayer = () => {
     if (!pf) return;
     updatePlayer.mutate({ token, id: Number(pf.id), slug: String(pf.slug), name: String(pf.name), number: Number(pf.number), position: String(pf.position), sport: String(pf.sport ?? 'hockey'), positionType: (pf.positionType === 'goalie' ? 'goalie' : 'field') as 'goalie' | 'field', club: String(pf.club), team: String(pf.team ?? ''), born: String(pf.born), grip: String(pf.grip), year: String(pf.year), motto: String(pf.motto ?? ''), email: String(pf.email), photoUrl: String(pf.photoUrl ?? ''), championship: String(pf.championship ?? ''), cloudLinks: cloudForm }, { onSuccess: () => { setSlug(String(pf.slug)); flash('Анкета сохранена'); }, onError: (e) => flash(errText(e)) });
@@ -199,11 +208,19 @@ export default function Admin() {
             + Ребёнок
           </button>
         </div>
-        {players.map((p) => (
+        <input className="admin-input" style={{ marginBottom: 12 }} placeholder="Поиск: имя, клуб, год, адрес страницы…"
+          value={filter} onChange={(e) => setFilter(e.target.value)} />
+        {filteredPlayers.length === 0 && players.length > 0 && (
+          <p style={{ color: 'var(--ice)', fontSize: 13, marginBottom: 10 }}>Никого не найдено по «{filter}».</p>
+        )}
+        {filteredPlayers.map((p) => (
           <div key={p.id} className="admin-row" style={slug === p.slug ? { borderColor: 'var(--bright)' } : undefined}>
             <div>
               <b>{p.name}</b>{p.isDemo && <span style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px', borderRadius: 8, background: 'rgba(255,180,60,.15)', color: '#ffb43c', border: '1px solid rgba(255,180,60,.4)' }}>ДЕМО</span>}
-              <small style={{ display: 'block', color: 'var(--ice)' }}>sportcv.ru/p/{p.slug} · {p.positionType === 'goalie' ? 'Вратарь' : 'Полевой игрок'}</small>
+              <small style={{ display: 'block', color: 'var(--ice)' }}>
+                sportcv.ru/p/{p.slug} · {SPORTS.find((x) => x.id === (p.sport ?? 'hockey'))?.label ?? 'Хоккей'} · {p.positionType === 'goalie' ? 'Вратарь' : 'Полевой игрок'}
+                {(p.club || p.year) ? ` · ${[p.club, p.year].filter(Boolean).join(' · ')}` : ''}
+              </small>
             </div>
             <div className="admin-actions">
               <button className="admin-mini" onClick={() => selectChild(p.slug)}>Открыть</button>
@@ -220,6 +237,15 @@ export default function Admin() {
                   }
                 }}>
                 {p.isDemo ? '→ Полная' : '→ Демо'}
+              </button>
+              <button className="admin-mini danger"
+                onClick={() => {
+                  if (confirm(`Удалить профиль «${p.name}» целиком?\n\nБудут удалены: анкета, все сезоны, статистика, видео, таймкоды, нарезки, фото, достижения и семейный доступ. Восстановить будет нельзя.`)) {
+                    if (confirm(`Точно удалить «${p.name}»? Это последнее подтверждение.`))
+                      deletePlayer.mutate({ token, id: p.id });
+                  }
+                }}>
+                Удалить
               </button>
 
             </div>
@@ -269,7 +295,7 @@ export default function Admin() {
         <div className="admin-card glass">
           <h2 className="font-display" style={{ fontSize: 20, marginBottom: 18 }}>Анкета игрока</h2>
           <div className="admin-grid">
-            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['born', 'Дата рождения'], ['grip', 'Хват'], ['year', 'Год'], ['email', 'Email семьи (не публикуется — только для уведомлений, можно не заполнять)'], ['championship', 'Чемпионат']] as const).map(([k, label]) => (
+            {([['name', 'Имя'], ['number', 'Номер'], ['position', 'Амплуа (текст)'], ['club', 'Клуб'], ['born', 'Дата рождения'], ['grip', String(playerForm?.sport ?? 'hockey') === 'football' ? 'Ударная нога' : 'Хват'], ['year', 'Год'], ['email', 'Email семьи (не публикуется — только для уведомлений, можно не заполнять)'], ['championship', 'Чемпионат']] as const).map(([k, label]) => (
               <label key={k} className="admin-field">
                 <span>{label}</span>
                 <input className="admin-input" type={k === 'born' ? 'date' : 'text'} value={String(pf[k] ?? '')}
@@ -374,11 +400,8 @@ export default function Admin() {
             </div>
             <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>Показатели:</p>
             {(() => {
-              const isGoalie = String(d?.player?.positionType ?? '') === 'goalie';
-              const auto = (label: string) =>
-                isGoalie
-                  ? ['Игры', '% отраженных', '% времени на площадке', 'Минут на площадке'].includes(label)
-                  : ['Игры', 'Голы', 'Передачи', 'Очки'].includes(label);
+              const autoLabels = autoStats(String(d?.player?.sport ?? 'hockey'), String(d?.player?.positionType ?? 'field'));
+              const auto = (label: string) => autoLabels.includes(label);
               return seasonForm.stats.map((st, i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                   <input className="admin-input" style={{ flex: 2 }} value={st.label} placeholder="Название"
@@ -391,15 +414,18 @@ export default function Admin() {
                 </div>
               ));
             })()}
-            {String(d?.player?.positionType ?? '') === 'goalie' ? (
-              <p style={{ color: 'var(--ice)', fontSize: 12, opacity: .75, margin: '4px 0 10px' }}>
-                Все показатели вратаря считаются автоматически из поматчевой статистики видео (броски в створ, голы, % времени на поле).
-              </p>
-            ) : (
-              <p style={{ color: 'var(--ice)', fontSize: 12, opacity: .75, margin: '4px 0 10px' }}>
-                Игры, голы, передачи и очки считаются автоматически из поматчевой статистики видео — вручную заполняется только статистика каждого матча.
-              </p>
-            )}
+            {(() => {
+              const sport = String(d?.player?.sport ?? 'hockey');
+              const isGoalie = String(d?.player?.positionType ?? '') === 'goalie';
+              const text = isGoalie
+                ? (sport === 'football'
+                  ? 'Игры, пропущенные голы, сейвы и сухие матчи считаются автоматически из поматчевой статистики видео (удары в створ, голы).'
+                  : 'Все показатели вратаря считаются автоматически из поматчевой статистики видео (броски в створ, голы, % времени на поле).')
+                : (sport === 'football'
+                  ? 'Игры, голы и передачи считаются автоматически из поматчевой статистики видео; карточки заполняются вручную.'
+                  : 'Игры, голы, передачи и очки считаются автоматически из поматчевой статистики видео — вручную заполняется только статистика каждого матча.');
+              return <p style={{ color: 'var(--ice)', fontSize: 12, opacity: .75, margin: '4px 0 10px' }}>{text}</p>;
+            })()}
             <button className="admin-mini" onClick={() => setSeasonForm({ ...seasonForm, stats: [...seasonForm.stats, { label: '', value: 0, sortOrder: seasonForm.stats.length }] })}>+ Показатель</button>
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
@@ -543,9 +569,7 @@ export default function Admin() {
         {videoForm && (() => {
           const isDemoPlayer = !!d?.player?.isDemo;
           const isGoalie = String(d?.player?.positionType ?? '') === 'goalie';
-          const matchFields = isGoalie
-            ? [['matchShots', 'Броски в створ'], ['matchGoals', 'Пропущено голов'], ['matchMinutes', 'Минуты на поле']] as const
-            : [['matchShots', 'Голы'], ['matchGoals', 'Передачи']] as const;
+          const matchFields = matchStatLabels(String(d?.player?.sport ?? 'hockey'), String(d?.player?.positionType ?? 'field')) as ['matchShots' | 'matchGoals' | 'matchMinutes', string][];
           return (
           <div className="admin-form">
             {isDemoPlayer && (

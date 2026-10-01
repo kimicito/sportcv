@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import '../portfolio.css';
 import { trpc } from '@/providers/trpc';
 import { errText } from '@/lib/errText';
+import { matchStatLabels } from '@contracts/statTemplates';
 
 /* Страница семьи: добавление ссылки на видео по секретной ссылке */
 export default function FamilyEdit() {
@@ -177,7 +178,7 @@ export default function FamilyEdit() {
                 </p>
                 {q.data.positionType === 'goalie' ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                    <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>Броски в створ</span>
+                    <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>{matchStatLabels(q.data.sport ?? 'hockey', 'goalie')[0][1]}</span>
                       <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m1} onChange={(e) => setM1(e.target.value.replace(/\D/g, ''))} placeholder="30" /></label>
                     <label><span style={{ fontSize: 11, color: 'var(--ice)' }}>Пропущено</span>
                       <input className="admin-input" style={{ marginTop: 4, width: '100%' }} inputMode="numeric" value={m2} onChange={(e) => setM2(e.target.value.replace(/\D/g, ''))} placeholder="2" /></label>
@@ -264,7 +265,7 @@ export default function FamilyEdit() {
                 {([
                   ['name', 'Имя и фамилия', 'text'], ['number', 'Номер', 'number'], ['position', 'Амплуа', 'text'],
                   ['club', 'Клуб', 'text'], ['team', 'Команда', 'text'], ['born', 'Дата рождения', 'date'],
-                  ['grip', 'Хват', 'text'], ['year', 'Год рождения', 'text'], ['championship', 'Чемпионат', 'text'],
+                  ['grip', (q.data?.sport ?? 'hockey') === 'football' ? 'Ударная нога' : 'Хват', 'text'], ['year', 'Год рождения', 'text'], ['championship', 'Чемпионат', 'text'],
                 ] as const).map(([k, label, type]) => (
                   <label key={k} style={{ display: 'block', marginBottom: 12 }}>
                     <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>{label}</span>
