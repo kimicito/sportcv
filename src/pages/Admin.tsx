@@ -484,7 +484,8 @@ export default function Admin() {
               {(sn.photos ?? []).map((ph) => (
                 <div key={ph.id} style={{ position: 'relative', width: 96 }}>
                   <img src={ph.url} alt="" style={{ width: 96, height: 120, objectFit: 'cover', borderRadius: 10 }} />
-                  <button className="admin-mini danger" style={{ position: 'absolute', top: 4, right: 4 }}
+                  <button className="admin-mini danger" title="Удалить фото"
+                    style={{ position: 'absolute', top: 6, right: 6, width: 34, height: 34, padding: 0, fontSize: 16, borderRadius: 10, background: 'rgba(6,12,28,.85)', border: '1.5px solid rgba(255,120,80,.8)', color: '#ff9060', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     onClick={() => { if (confirm('Удалить фото?')) deletePhoto.mutate({ token, id: ph.id }, { onSuccess: () => flash('Фото удалено') }); }}>✕</button>
                   {ph.caption && <small style={{ display: 'block', color: 'var(--ice)', fontSize: 11, marginTop: 4 }}>{ph.caption}</small>}
                 </div>
