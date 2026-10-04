@@ -16,7 +16,7 @@ interface Photo { id: string; url: string; caption: string; }
 interface CloudLink { label: string; url: string; }
 interface Achievement { id: string; title: string; detail: string; }
 interface Season { id: string; label: string; updated: string; stats: Stat[]; videos: Video[]; photos?: Photo[]; achievements?: Achievement[]; clips?: { id: string; clipUrl: string; title: string }[]; }
-interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; sport?: string; }
+interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; sport?: string; isDemo?: boolean; }
 
 const fallbackPlayer: Player = {
   name: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
@@ -321,7 +321,7 @@ export default function Portfolio() {
   const query = trpc.portfolio.get.useQuery({ slug });
 
   const player: Player = query.data?.player
-    ? { ...query.data.player }
+    ? (query.data.player as Player)
     : fallbackPlayer;
 
   const seasons: Season[] = query.data

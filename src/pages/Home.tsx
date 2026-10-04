@@ -191,7 +191,7 @@ export default function Home() {
               <a className="btn btn-ghost" style={{ width: '100%', textAlign: 'center', display: 'block' }} href="mailto:ask@sportcv.ru?subject=Заказ%20сайта%20для%20игрока">Оформить поддержку</a>
             </div>
           </div>
-          <div className="demo-cta glass reveal" id="demo" style={{ scrollMarginTop: 80 }} style={{ marginTop: 26, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', borderRadius: 20, padding: '22px 26px', textAlign: 'left' }}>
+          <div className="demo-cta glass reveal" id="demo" style={{ scrollMarginTop: 80, marginTop: 26, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', borderRadius: 20, padding: '22px 26px', textAlign: 'left' }}>
             <div>
               <p style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Не уверены? Попробуйте бесплатно</p>
               <p style={{ color: 'var(--ice)', fontSize: 14, maxWidth: 560 }}>Пробная страница игрока: фото, анкета и видео матча — появится сразу после заполнения. 60 дней бесплатно.</p>

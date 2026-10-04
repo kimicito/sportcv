@@ -6,8 +6,21 @@ import { appRouter } from "./router";
 import { createContext } from "./context";
 import { env } from "./lib/env";
 import { runAutomation } from "./automation";
+import { cleanupOrphanUploads } from "./lib/uploads";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
+
+// Rate-limit для публичной загрузки демо-фото: не более 10 загрузок в час с одного IP
+const demoUploadHits = new Map<string, number[]>();
+function demoUploadAllowed(ip: string): boolean {
+  const now = Date.now();
+  const hourAgo = now - 3600_000;
+  const hits = (demoUploadHits.get(ip) ?? []).filter((t) => t > hourAgo);
+  if (hits.length >= 10) { demoUploadHits.set(ip, hits); return false; }
+  hits.push(now);
+  demoUploadHits.set(ip, hits);
+  return true;
+}
 
 app.use("/api/upload-clip", bodyLimit({ maxSize: 550 * 1024 * 1024 }));
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
@@ -225,6 +238,8 @@ app.post("/api/upload-family-photo", async (c) => {
 // Public demo photo upload: POST /api/upload-demo-photo (body = image bytes)
 // Без токена: только jpg/png/webp, ≤10 МБ, имя файла случайное.
 app.post("/api/upload-demo-photo", async (c) => {
+  const ip = (c.req.header("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  if (!demoUploadAllowed(ip)) return c.json({ error: "Слишком много загрузок. Попробуйте через час." }, 429);
   const ct = c.req.header("content-type") ?? "";
   if (!ct.startsWith("image/")) return c.json({ error: "Нужен файл изображения (jpg/png/webp)" }, 400);
   const ext = ct.includes("png") ? "png" : ct.includes("webp") ? "webp" : "jpg";
@@ -295,6 +310,13 @@ if (env.isProduction) {
   setInterval(() => {
     runAutomation().catch((e) => console.error("[automation:error]", e));
   }, 60 * 60 * 1000);
+  // Чистка "осиротевших" файлов в uploads (демо-фото, удалённые записи): раз в сутки
+  setInterval(() => {
+    cleanupOrphanUploads().catch((e) => console.error("[uploads:cleanup:error]", e));
+  }, 24 * 60 * 60 * 1000);
+  setTimeout(() => {
+    cleanupOrphanUploads().catch((e) => console.error("[uploads:cleanup:error]", e));
+  }, 5 * 60 * 1000);
   setTimeout(() => {
     runAutomation().catch((e) => console.error("[automation:error]", e));
   }, 30_000);

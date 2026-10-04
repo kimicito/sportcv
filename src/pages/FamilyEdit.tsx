@@ -45,7 +45,7 @@ export default function FamilyEdit() {
   const [achDetail, setAchDetail] = useState('');
   const cardData = q.data && !q.data.isDemo ? q.data.card : null;
   if (cardData && !card) {
-    setCard({ name: q.data.name, number: cardData.number ?? 0, position: cardData.position ?? '', club: cardData.club ?? '', team: cardData.team ?? '', born: cardData.born ?? '', grip: cardData.grip ?? '', year: cardData.year ?? '', motto: cardData.motto ?? '', championship: cardData.championship ?? '', photoUrl: cardData.photoUrl ?? '', cloudLinks: cardData.cloudLinks ?? [] });
+    setCard({ name: q.data?.name ?? '', number: cardData.number ?? 0, position: cardData.position ?? '', club: cardData.club ?? '', team: cardData.team ?? '', born: cardData.born ?? '', grip: cardData.grip ?? '', year: cardData.year ?? '', motto: cardData.motto ?? '', championship: cardData.championship ?? '', photoUrl: cardData.photoUrl ?? '', cloudLinks: cardData.cloudLinks ?? [] });
   }
   const paid = !!q.data && !q.data.isDemo;
   const lastSeasonId = q.data?.seasons?.length ? q.data.seasons[q.data.seasons.length - 1].id : null;

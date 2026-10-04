@@ -3,12 +3,13 @@ import { createRouter, publicQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 import { players, seasons, videos, intakeRequests, playerTokens } from "@db/schema";
 import { randomBytes } from "node:crypto";
-import { eq, asc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { statTemplate, defaultPositionLabel } from "@contracts/statTemplates";
 import { sendMail } from "./lib/mail";
 import { sendDemoWelcome } from "./automation";
+import { env } from "./lib/env";
 
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "hockey-admin-2026";
+const ADMIN_TOKEN = env.adminToken;
 
 const intakePayload = z.object({
   name: z.string().min(1),

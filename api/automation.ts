@@ -2,7 +2,7 @@
 // Запускается по расписанию из boot.ts (каждый час), идемпотентно: факты отправки
 // фиксируются в таблице sent_mails, повторных писем нет.
 
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { getDb } from "./queries/connection";
 import { players, playerTokens, seasons, sentMails, videos } from "@db/schema";
 import { sendMail } from "./lib/mail";

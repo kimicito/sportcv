@@ -4,6 +4,8 @@ import { getDb } from "./queries/connection";
 import { players, seasons, stats, videos, videoTimestamps, photos, achievements, playerTokens, clips, clipRequests } from "@db/schema";
 import { randomBytes } from "crypto";
 import { sendMail } from "./lib/mail";
+import { env } from "./lib/env";
+import { removeUploadFile } from "./lib/uploads";
 import { eq, asc, and } from "drizzle-orm";
 import { statTemplate, defaultPositionLabel } from "@contracts/statTemplates";
 
@@ -34,7 +36,7 @@ async function recomputeSeason(seasonId: number) {
   }
 }
 
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "hockey-admin-2026";
+const ADMIN_TOKEN = env.adminToken;
 
 function checkAdmin(token: string) {
   if (token !== ADMIN_TOKEN) throw new Error("Неверный токен администратора");
@@ -306,7 +308,15 @@ export const portfolioRouter = createRouter({
       for (const v of vids) await db.delete(videoTimestamps).where(eq(videoTimestamps.videoId, v.id));
       await db.delete(videos).where(eq(videos.seasonId, input.id));
       await db.delete(stats).where(eq(stats.seasonId, input.id));
+      // Фото, достижения и нарезки сезона тоже удаляем (раньше оставались "сиротами")
+      const seasonPhotos = await db.select().from(photos).where(eq(photos.seasonId, input.id));
+      const seasonClips = await db.select().from(clips).where(eq(clips.seasonId, input.id));
+      await db.delete(photos).where(eq(photos.seasonId, input.id));
+      await db.delete(achievements).where(eq(achievements.seasonId, input.id));
+      await db.delete(clips).where(eq(clips.seasonId, input.id));
       await db.delete(seasons).where(eq(seasons.id, input.id));
+      for (const ph of seasonPhotos) removeUploadFile(ph.url);
+      for (const cl of seasonClips) removeUploadFile(cl.clipUrl);
       return { ok: true };
     }),
 
@@ -318,6 +328,8 @@ export const portfolioRouter = createRouter({
       const db = getDb();
       const player = (await db.select().from(players).where(eq(players.id, input.id)))[0];
       if (!player) throw new Error("Игрок не найден");
+      const playerPhotos = await db.select().from(photos).where(eq(photos.playerId, input.id));
+      const playerClips = await db.select().from(clips).where(eq(clips.playerId, input.id));
       const playerSeasons = await db.select().from(seasons).where(eq(seasons.playerId, input.id));
       for (const s of playerSeasons) {
         const vids = await db.select().from(videos).where(eq(videos.seasonId, s.id));
@@ -332,6 +344,9 @@ export const portfolioRouter = createRouter({
       await db.delete(achievements).where(eq(achievements.playerId, input.id));
       await db.delete(playerTokens).where(eq(playerTokens.playerId, input.id));
       await db.delete(players).where(eq(players.id, input.id));
+      for (const ph of playerPhotos) removeUploadFile(ph.url);
+      for (const cl of playerClips) removeUploadFile(cl.clipUrl);
+      removeUploadFile(player.photoUrl);
       return { ok: true, name: player.name };
     }),
 
@@ -426,7 +441,9 @@ export const portfolioRouter = createRouter({
     .mutation(async ({ input }) => {
       checkAdmin(input.token);
       const db = getDb();
+      const clip = (await db.select().from(clips).where(eq(clips.id, input.id)))[0];
       await db.delete(clips).where(eq(clips.id, input.id));
+      removeUploadFile(clip?.clipUrl);
       return { ok: true };
     }),
 
@@ -674,7 +691,9 @@ export const portfolioRouter = createRouter({
       if (!player) throw new Error("Страница не найдена");
       const tok = (await db.select().from(playerTokens).where(eq(playerTokens.playerId, player.id)))[0];
       if (!tok || tok.token !== input.key) throw new Error("Ссылка недействительна.");
+      const photo = (await db.select().from(photos).where(and(eq(photos.id, input.id), eq(photos.playerId, player.id))))[0];
       await db.delete(photos).where(and(eq(photos.id, input.id), eq(photos.playerId, player.id)));
+      removeUploadFile(photo?.url);
       return { ok: true };
     }),
 
@@ -789,7 +808,9 @@ export const portfolioRouter = createRouter({
     .mutation(async ({ input }) => {
       checkAdmin(input.token);
       const db = getDb();
+      const photo = (await db.select().from(photos).where(eq(photos.id, input.id)))[0];
       await db.delete(photos).where(eq(photos.id, input.id));
+      removeUploadFile(photo?.url);
       return { ok: true };
     }),
 });
