@@ -324,7 +324,7 @@ export default function Admin() {
               </div>
             ))}
             <button className="admin-mini" onClick={() => setCloudForm([...cloudForm, { label: '', url: '' }])}>+ Ссылка</button>
-            <p style={{ color: 'var(--ice)', fontSize: 12, marginTop: 6 }}>Не забудьте нажать «Сохранить все изменения» внизу страницы.</p>
+            <p style={{ color: 'var(--ice)', fontSize: 12, marginTop: 6 }}>Не забудьте нажать «Сохранить анкету игрока» внизу страницы.</p>
           </div>
 
           <div style={{ marginTop: 22, display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -430,7 +430,7 @@ export default function Admin() {
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
                 onClick={() => upsertSeason.mutate({ token, ...seasonForm, playerId: d.player!.id, stats: seasonForm.stats.map((s, i) => ({ ...s, sortOrder: i })) }, { onSuccess: () => { setSeasonForm(null); flash('Сезон сохранён'); } })}>
-                Сохранить
+                Сохранить сезон
               </button>
               <button className="btn btn-ghost" style={{ padding: '10px 22px' }} onClick={() => setSeasonForm(null)}>Отмена</button>
             </div>
@@ -630,7 +630,7 @@ export default function Admin() {
                     )}
                   </div>
                 ) : (
-                  <p style={{ color: 'var(--ice)', fontSize: 12 }}>Сначала нажмите «Сохранить» — нарезки добавляются к уже сохранённому матчу.</p>
+                  <p style={{ color: 'var(--ice)', fontSize: 12 }}>Сначала нажмите «Сохранить матч» — нарезки добавляются к уже сохранённому матчу.</p>
                 )}
               </div>
             )}
@@ -669,7 +669,7 @@ export default function Admin() {
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button className="btn btn-solid" style={{ padding: '10px 22px' }}
                 onClick={() => upsertVideo.mutate({ token, ...videoForm, times: videoForm.times.map((t, i) => ({ ...t, sortOrder: i })) }, { onSuccess: () => { setVideoForm(null); flash('Видео сохранено'); } })}>
-                Сохранить
+                Сохранить матч
               </button>
               <button className="btn btn-ghost" style={{ padding: '10px 22px' }} onClick={() => setVideoForm(null)}>Отмена</button>
             </div>
@@ -678,7 +678,7 @@ export default function Admin() {
         })()}
         <div style={{ position: 'sticky', bottom: 16, marginTop: 26, display: 'flex', justifyContent: 'center', zIndex: 5 }}>
           <button className="btn btn-solid" style={{ fontSize: 16, padding: '14px 42px', boxShadow: '0 8px 30px rgba(0,0,0,.45)' }} onClick={savePlayer} disabled={updatePlayer.isPending}>
-            {updatePlayer.isPending ? 'Сохранение…' : 'Сохранить все изменения'}
+            {updatePlayer.isPending ? 'Сохранение…' : 'Сохранить анкету игрока'}
           </button>
         </div>
       </div>
