@@ -65,7 +65,7 @@ export default function Intake() {
               Заполните основные данные — по ним мы создадим персональную страницу. Видео и достижения можно добавить позже.
             </p>
 
-            {field('Имя и фамилия игрока *', 'name', 'Даниэл Арустамов')}
+            {field('Имя и фамилия игрока *', 'name', 'Александр Быстров')}
             <label style={{ display: 'block', marginBottom: 14 }}>
               <span style={{ fontSize: 12, color: 'var(--ice)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Амплуа</span>
               <select className="admin-input" style={{ marginTop: 6, width: '100%' }} value={f.positionType} onChange={set('positionType')}>

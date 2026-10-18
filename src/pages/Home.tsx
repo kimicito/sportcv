@@ -49,7 +49,7 @@ export default function Home() {
             Уже 47 спортсменов доверяют нам свои страницы
           </p>
           <div className="reveal" style={{ display: 'flex', gap: 14, marginTop: 32, flexWrap: 'wrap' }}>
-            <Link to="/p/arustamov" className="btn btn-solid">Смотреть пример сайта</Link>
+            <Link to="/p/demo" className="btn btn-solid">Смотреть пример сайта</Link>
             <a className="btn btn-ghost" href="#demo" style={{ borderColor: 'rgba(77,159,255,.55)', color: '#bfe0ff' }}>Создать демо-страницу</a>
           </div>
         </div>
@@ -67,13 +67,13 @@ export default function Home() {
               Анкета, достижения и регалии, статистика по сезонам (видно, как ребёнок растёт год к году), все трансляции и нарезки с таймкодами — смотреть можно прямо на сайте.
             </p>
             <div className="reveal" style={{ marginTop: 30 }}>
-              <Link to="/p/arustamov" className="btn btn-solid" style={{ fontSize: 17, padding: '16px 36px' }}>
+              <Link to="/p/demo" className="btn btn-solid" style={{ fontSize: 17, padding: '16px 36px' }}>
                 Открыть пример — карточка вратаря
               </Link>
             </div>
           </div>
           <div className="reveal" style={{ flex: '0 1 300px', maxWidth: 300 }}>
-            <Link to="/p/arustamov" style={{ display: 'block', textDecoration: 'none' }}>
+            <Link to="/p/demo" style={{ display: 'block', textDecoration: 'none' }}>
               <div style={{ borderRadius: 28, border: '1px solid rgba(140,180,231,.3)', background: 'var(--navy)', padding: 10, boxShadow: '0 30px 80px rgba(0,0,0,.5)' }}>
                 <img src="/card-preview.png" alt="Пример карточки игрока на телефоне" style={{ width: '100%', borderRadius: 20, display: 'block' }} />
               </div>

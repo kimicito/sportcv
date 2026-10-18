@@ -19,7 +19,7 @@ interface Season { id: string; label: string; updated: string; stats: Stat[]; vi
 interface Player { name: string; number: number; position: string; club: string; team: string; born: string; grip: string; year: string; motto: string; email: string; photoUrl?: string; cloudLinks?: CloudLink[]; championship?: string; positionType?: 'goalie' | 'field'; sport?: string; isDemo?: boolean; }
 
 const fallbackPlayer: Player = {
-  name: 'ДАНИЭЛ А.', number: 1, position: 'Вратарь',
+  name: 'АЛЕКСАНДР Б.', number: 1, position: 'Вратарь',
   club: 'ХК «Центр»', team: 'Команда 2013 г.р.',
   motto: 'Хоккей — это скорость, смелость и команда',
   born: '30.04.2013', grip: 'Левый', year: '2013',
@@ -37,8 +37,8 @@ const fallbackSeasons: Season[] = [
     ],
     videos: [
       {
-        id: 'v1', vk: '-226727605_456240472', tag: 'Запись матча · разбор ИИ', title: 'Центр — Созвездие: видео матча', sub: 'смотреть на сайте · эпизоды с Даниэлом',
-        summary: 'Сыгранный матч против «Созвездия»: Даниэл отразил ключевые броски во втором периоде и удержал команду в игре до концовки. По трансляции отобрано 15 эпизодов с участием вратаря — от первого сейва на 13-й минуте до ключевого спасения против Павлова в концовке. Особенно показательны два сейва подряд на 49-й минуте и игра на выходе.',
+        id: 'v1', vk: '-226727605_456240472', tag: 'Запись матча · разбор ИИ', title: 'Центр — Созвездие: видео матча', sub: 'смотреть на сайте · эпизоды с Александром',
+        summary: 'Сыгранный матч против «Созвездия»: Александр отразил ключевые броски во втором периоде и удержал команду в игре до концовки. По трансляции отобрано 15 эпизодов с участием вратаря — от первого сейва на 13-й минуте до ключевого спасения против Павлова в концовке. Особенно показательны два сейва подряд на 49-й минуте и игра на выходе.',
         times: [
           { seconds: 658, label: '10:58 · Представление состава' },
           { seconds: 779, label: '12:59 · Сейв после кистевого броска' },
@@ -361,7 +361,7 @@ export default function Portfolio() {
   const videoSeason = seasons.find((s) => s.id === videoActiveId) ?? latestVideoSeason;
   // Плашка «Хотите такую же?» — только на эталонной странице-примере.
   // У демо и платных страниц её нет: демо видит свой тизер, платные — уже клиенты.
-  const showUpgrade = slug === 'arustamov';
+  const showUpgrade = slug === 'demo';
   // Демо-страница: бесплатный период 60 дней, потом страница на паузе (данные сохраняются)
   const demoPaused = !!query.data?.player?.isDemo && !!query.data?.player?.createdAt &&
     (Date.now() - new Date(query.data.player.createdAt as unknown as string).getTime() > 60 * 24 * 3600 * 1000);
@@ -413,7 +413,7 @@ export default function Portfolio() {
         <p style={{ fontSize: 15, opacity: .85, maxWidth: 460 }}>Бесплатный период завершился, но ничего не удалено: все видео и данные сохранены. Переход на полную версию откроет страницу снова — и добавит статистику сезона и каждого матча, таймкоды лучших моментов, разбор ИИ и QR-код. Создание — 4 950 ₽, сопровождение — 990 ₽/мес.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
           <a className="btn btn-solid" href="mailto:ask@sportcv.ru?subject=%D0%9F%D0%B5%D1%80%D0%B5%D0%B2%D0%B5%D1%81%D1%82%D0%B8%20%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D1%83%20%D0%BD%D0%B0%20%D0%BF%D0%BE%D0%BB%D0%BD%D1%83%D1%8E%20%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8E">Перейти на полную версию</a>
-          <a className="btn btn-ghost" href="/p/arustamov">Смотреть пример</a>
+          <a className="btn btn-ghost" href="/p/demo">Смотреть пример</a>
         </div>
       </div>
     );
@@ -575,7 +575,7 @@ export default function Portfolio() {
               <p style={{ fontWeight: 700, marginBottom: 8 }}>Это пробная версия страницы (бесплатно, 60 дней)</p>
               <p>В полной версии: статистика сезона и каждого матча, таймкоды лучших моментов, разбор ИИ по трансляции, фотоальбом и QR-код игрока.</p>
               <p className="upsell-price" style={{ margin: '10px 0 6px' }}>Полная версия — 4 950 ₽ + 990 ₽/мес</p>
-              <a href="/p/arustamov" target="_blank" rel="noopener">Смотреть полную версию →</a>
+              <a href="/p/demo" target="_blank" rel="noopener">Смотреть полную версию →</a>
             </div>
           )}
         </div>

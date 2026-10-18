@@ -638,7 +638,7 @@ export default function Admin() {
             <label className="admin-field" style={{ marginTop: 14 }}><span>Разбор матча (текст от ИИ — вставьте готовое резюме)</span>
               <textarea className="admin-input" rows={4} value={videoForm.summary}
                 onChange={(e) => setVideoForm({ ...videoForm, summary: e.target.value })}
-                placeholder="Например: Сыгранный матч против «Созвездия»: Даниэл отразил ключевые броски…" /></label>
+                placeholder="Например: Сыгранный матч против «Созвездия»: Александр отразил ключевые броски…" /></label>
             <p style={{ color: 'var(--ice)', fontSize: 13, margin: '14px 0 8px' }}>
               Статистика матча (пустое поле — не показывается на странице).{isGoalie && ' % отражённых и % времени на поле посчитаются автоматически.'}
             </p>
